@@ -1,6 +1,6 @@
 # Mars Terrain Intelligence for Autonomous Rover Navigation
 
-**CS 7641 - Machine Learning | Group X | Spring 2026**
+**CS 7641 - Machine Learning | Group 6 | Spring 2026**
 
 ---
 
