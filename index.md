@@ -77,7 +77,7 @@ For supervised learning, we will train semantic segmentation models including U-
 | Name | Proposed Contributions |
 |------|----------------------|
 | Harrison | Introduction & Background, Problem Definition, References, Dataset Research, Slide Deck Creation |
-| Trisha | Methods, Slide Deck Creation, References |
+| Trisha | Methods, Dataset Research, Slide Deck Creation, References |
 | Noah | Potential Results & Discussion, GitHub Pages & Repo Setup, Gantt Chart & Contribution Table, Slide Deck Creation |
 | Steven | Methods, Dataset Research, Slide Deck Creation, GitHub Repo Formatting, References |
 | Sameer | Potential Results & Discussion, Slide Deck Creation |
