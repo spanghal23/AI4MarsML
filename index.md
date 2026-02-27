@@ -93,6 +93,8 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 | Steven | |
 | Sameer | |
 
+We wish to opt in to be considered for the “Outstanding Project” award.
+
 ## 8. Checkpoint Discussion
 
 <!-- Brief timeline for midterm and final deliverables -->
