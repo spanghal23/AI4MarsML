@@ -11,6 +11,9 @@
 <!-- Dataset link -->
 <!-- Motivation: Spirit rover getting stuck, need for autonomous terrain assessment -->
 
+Safely operating and effectively operating a planetary rover is an extremely challenging, but incredibly valuable task allowing scientists to answer key questions about our solar system. Any successful rover must operate with a high degree of autonomy, accurately sensing and reasoning about the world around it. In fact, the communication delay caused by the shear distance between earth and other planetary bodies ensures human-in-the-loop is impractical. As such, robust and reliable computer vision algorithms are critical for these missions. To date even our most advanced rovers have relied purely on classical computer vision techniques to access the traversability of the terrain around them. These systems are powerful but still lack the ability to give the rover semantic information which may help them avoid hazards.
+A lack of semantic understanding effectively ended the Spirit mission as it became lodged in a sand trap. Curiosity nearly suffered the same fate and has retained several punctures in its wheel due to jagged rocks. The next generation of planetary rovers will want to be equipped with deep learning based approaches which can use semantic segmentation to generate traverseability maps of the environment. There now exist a few extensive, well-labeled datasets [1](https://huggingface.co/datasets/hassanjbara/AI4MARS?utm_source=chatgpt.com)[2](https://jhang2020.github.io/S5Mars.github.io/) [3](https://github.com/InRobots/MarsScapes) which provide the imagery necessary to train deep networks to robustly perform semantic segmentation on martian terrain.
+
 
 
 ## 2. Problem Definition
@@ -19,6 +22,16 @@
 <!-- Problem 1: Terrain classification (soil, bedrock, sand, big rocks) -->
 <!-- Problem 2: Traversability regression (continuous safety score 0-1) -->
 <!-- Why does this matter? Real-world impact for future Mars missions -->
+
+How can we train a model to robustly perform semantic segmentation for the exploration of an unexplored planet? While semantic segmentation is a well explored task in modern computer vision, how can it be leveraged in the absence of training data from the target terrain? One approach is to simulate the expected surface of the extraterrestrial world on Earth, and use data from field tests in these environments to prepare the deep network for the true environment. 
+We intend to simulate the task of preparing a computer vision module for a hypothetical first mission to Mars (ie assuming there is no previous data to train on). Instead we will use solely earth-based dataset to train our model and subsequently test our model on Mars imagery from the datasets listed above.
+This remains a challenge for two main reasons:
+First, we must ensure our model is robust, yet generalized enough to adapt to a slightly new environment at test time.
+Earth-based datasets from Mars-analog environments are not unlabeled with the semantic categories we want for Mars exploration. [4](https://roboshare.esa.int/datasets/index.php/baseprod/)
+
+We intend to explore and solve these challenges using a mixture of data pre-processing, supervised and unsupervised learning.
+
+
 
 
 
