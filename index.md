@@ -80,18 +80,17 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 
 ## 6. Gantt Chart
 
-<!-- Insert Gantt chart image here -->
-<!-- ![Gantt Chart](assets/gantt_chart.png) -->
+[GANTT CHART](https://docs.google.com/spreadsheets/d/1EfhlmV8r-KDdVRH3xDKK7vBTnsVf715w/edit?usp=sharing&ouid=105544080046918198198&rtpof=true&sd=true)
 
 ## 7. Contribution Table
 
 | Name | Proposed Contributions |
 |------|----------------------|
-| Harrison | |
-| Trisha | |
-| Noah | |
-| Steven | |
-| Sameer | |
+| Harrison | Introduction & Background, Problem Definition, References, Dataset Research, Slide Deck Creation |
+| Trisha | Methods, Slide Deck Creation, References |
+| Noah | Potential Results & Discussion, GitHub Pages & Repo Setup, Gantt Chart & Contribution Table, Slide Deck Creation |
+| Steven | Methods, Dataset Research, Slide Deck Creation, GitHub Repo Formatting, References |
+| Sameer | Potential Results & Discussion, Slide Deck Creation |
 
 We wish to opt in to be considered for the “Outstanding Project” award.
 
