@@ -32,7 +32,7 @@ How can we train a model to robustly perform semantic segmentation for the explo
 We intend to simulate the task of preparing a computer vision module for a hypothetical first mission to Mars (ie assuming there is no previous data to train on). Instead we will use solely earth-based dataset to train our model and subsequently test our model on Mars imagery from the datasets listed above.
 This remains a challenge for two main reasons:
 First, we must ensure our model is robust, yet generalized enough to adapt to a slightly new environment at test time.
-Earth-based datasets from Mars-analog environments are not unlabeled with the semantic categories we want for Mars exploration. [[4](https://roboshare.esa.int/datasets/index.php/baseprod/)]
+Earth-based datasets from Mars-analog environments are not labeled with the semantic categories we want for Mars exploration. [[4](https://roboshare.esa.int/datasets/index.php/baseprod/)]
 
 We intend to explore and solve these challenges using a mixture of data pre-processing, supervised, and unsupervised learning.
 
