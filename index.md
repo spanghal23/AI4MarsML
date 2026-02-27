@@ -1,4 +1,4 @@
-# Mars Terrain Intelligence for Autonomous Rover Navigation
+# Semantic segmentation model for Mars rover navigation
 
 **CS 7641 - Machine Learning | Group 6 | Spring 2026**
 
