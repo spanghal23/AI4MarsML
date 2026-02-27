@@ -42,22 +42,12 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 
 ## 3. Methods
 
-### 3.1 Preprocessing
-<!-- Method 1: Feature extraction (HOG) -->
-<!-- Method 2: Label aggregation from multiple annotators -->
-<!-- Method 3: Normalization / StandardScaler -->
-<!-- Method 4: PCA dimensionality reduction -->
+To address domain shift between Earth-based Mars analog imagery and real Martian terrain, we propose a combination of data preprocessing, unsupervised representation learning, and supervised semantic segmentation.
+First, several preprocessing techniques will be applied to improve robustness and reduce domain discrepancies. Photometric normalization using histogram matching and color standardization will reduce lighting and color distribution differences between Earth and Mars images. Data augmentations such as random rotations, flips, scaling, Gaussian noise, and color jitter will increase invariance to viewpoint and illumination variations. Image resizing and mean–std normalization using PyTorch will standardize input resolution and pixel distributions for stable training.
 
-### 3.2 Unsupervised Learning
-<!-- Method 1: KMeans clustering on feature vectors -->
-<!-- Method 2: DBSCAN -->
-<!-- Method 3: t-SNE / UMAP visualization -->
-<!-- Purpose: discover natural terrain groupings, then train per-cluster models -->
+For unsupervised learning, we will first implement self-supervised contrastive learning (SimCLR) using a ResNet encoder in PyTorch to learn robust feature representations from unlabeled Earth-analog imagery. The resulting embeddings will then be clustered using K-Means to explore natural terrain groupings and generate pseudo-labels for unlabeled Earth-analog data. To visualize the domain gap, we will apply PCA and t-SNE to project the learned feature space into 2D, allowing us to assess whether Earth and Mars terrains occupy overlapping regions.
 
-### 3.3 Supervised Learning
-<!-- Classification models: SVM, Random Forest, MLP -->
-<!-- Regression models: SVR, Gradient Boosting, MLPRegressor -->
-<!-- Comparison: global models vs. cluster-specific models -->
+For supervised learning, we will train semantic segmentation models including U-Net and DeepLabV3+, initialized with SimCLR-pretrained encoders. These models will be trained on Earth-analog data and evaluated on AI4Mars. We hypothesize that self-supervised pretraining will improve generalization to unseen Martian terrain by learning transferable texture and structural features. 
 
 ## 4. Potential Results and Discussion
 
