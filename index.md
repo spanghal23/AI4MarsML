@@ -55,12 +55,13 @@ For supervised learning, we will train semantic segmentation models including U-
 <!-- Classification: Accuracy, F1-Score, Precision, Recall, Confusion Matrix -->
 <!-- Regression: MSE, MAE, R² -->
 <!-- Unsupervised: Silhouette Score, Adjusted Rand Index -->
-
+To assess segmentation, we will use mean Intersection over Union (mIoU), per-class IoU, pixel accuracy, and per-class F1-Score. Clustering quality will be evaluated using Silhouette Score and Adjusted Rand Index (ARI) that measures alignment with terrain labels.
 ### 4.2 Expected Results / Goals
 <!-- What do you expect to find? -->
 <!-- Do clusters align with terrain labels? -->
 <!-- Do per-cluster models outperform global models? -->
 <!-- Which terrain types are hardest to classify? -->
+We expect K-Means clusters to align with the four AI4Mars terrain classes. It should be easy to segment bedrock and big rocks, as they are structurally distinct. Soil and sand will likely be hardest to segment due to visual similarities. We predict that models equipped with SimCLR-pretrained encoders will generalize to Mars terrain more effectively than the non-pretrained models. 
 
 ## 5. References
 
