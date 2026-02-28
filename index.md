@@ -48,7 +48,7 @@ First, preprocessing techniques will be applied to improve robustness and reduce
 
 For unsupervised learning, we will implement self-supervised contrastive learning (SimCLR) using a ResNet encoder trained on unlabeled Earth-analog imagery. This stage enables the encoder to learn robust terrain representations without semantic labels. To analyze feature structure, we will apply K-Means clustering with smoothing to the learned embeddings and use PCA and t-SNE to visualize the feature space. These analyses will assess terrain separability and cross-domain alignment between Earth and Mars imagery.
 
-Finally, we intend to leverage the feature encodings and learned clusterings to generate pseudo-labels for our dataset which can be used to train our final model for semantic segmentation[[8] (https://arxiv.org/abs/2207.05027) ]. This pseudo-supervised learning method will allow us to learn labels from the Earth-based datasets and generate a robust model that can perform semantic segmentation on Mars imagery (AI4MARS dataset). 
+Finally, we intend to leverage the feature encodings and learned clusterings to generate pseudo-labels for our dataset which can be used to train our final model for semantic segmentation[[8](https://arxiv.org/abs/2207.05027) ]. This pseudo-supervised learning method will allow us to learn labels from the Earth-based datasets and generate a robust model that can perform semantic segmentation on Mars imagery (AI4MARS dataset). 
 
 ## 4. Potential Results and Discussion
 
