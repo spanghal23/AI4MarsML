@@ -99,7 +99,7 @@ We expect K-Means clusters to align with the four AI4Mars terrain classes. "Bedr
 
 We wish to opt in to be considered for the “Outstanding Project” award.
 
-## 8. Checkpoint Discussion
+<!-- ## 8. Checkpoint Discussion -->
 
 <!-- Brief timeline for midterm and final deliverables -->
 <!-- What will be completed by midterm checkpoint? -->
