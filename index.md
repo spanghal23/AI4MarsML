@@ -81,6 +81,10 @@ We expect K-Means clusters to align with the four AI4Mars terrain classes. It sh
 
 [7] L. Gerdes et al., "BASEPROD: The Bardenas Semi-Desert Planetary Rover Dataset," Scientific Data, vol. 11, no. 1, p. 1054, Sep. 2024, doi: 10.1038/s41597-024-03881-1.
 
+[8] A. Zadaianchuk, M. Kleindessner, Y. Zhu, F. Locatello, and T. Brox, “Unsupervised semantic segmentation with self-supervised object-centric representations,” arXiv, Jul. 2022, doi:10.48550/arXiv.2207.05027.​
+
+​
+
 
 ## 6. Gantt Chart
 
