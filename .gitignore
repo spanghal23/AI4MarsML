@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/earth/baseprod/images/*
+data/earth/rugd/images/*
+data/mars/ai4mars/images/*
+data/mars/s5mars/images/*
+!.gitkeep
+checkpoints/*.pt
+checkpoints/*.pth
+wandb/
+*.egg-info/
+dist/
+build/
+.env
