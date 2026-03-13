@@ -1,5 +1,6 @@
 import torch
 from torch import nn 
+import torch.nn.functional as F
 
 #Add src to the cwd
 import sys
@@ -9,15 +10,35 @@ from src.scripts import data_preprocess as dp
 
 
 class Encoder(nn.module):
-    """Building off the pretrained DINO backbone"""
+    """Building off the pretrained DINO backbone + projection head"""
 
-    def __init__(self):
+    def __init__(self,indim=384,outdim=256, hidden1=350, hidden2=275):
         """Initialize the DINO backbone"""
-        #DINOv2 ViT-s14
+        super().__init__()
+
+        #Using DINOv2 ViT-s14 for the teacher and student
         self.dino_student = torch.hub.load('facebookresearch/dinov2', 
-                                           'dinov2_vits14', pretrained=True)
+                                        'dinov2_vits14', pretrained=True)
         self.dino_teacher = torch.hub.load('facebookresearch/dinov2', 
-                                           'dinov2_vits14', pretrained=True)
+                                        'dinov2_vits14', pretrained=True)
+        
+        #Use our freezeWts() to freeze the student and teacher as specifed in the docsting
+        self.dino_student=self.freezeWts(self.dino_student,n=9)
+        self.dino_teacher=self.freezeWts(self.dino_teacher)
+
+        #Initialize the projection head
+        # TODO: What are the good dimensions for our hidden1 and hidden2
+        # TODO: Write lines to make sure the projection intakes the same size that our model outputs
+        self.projection= nn.Sequential(
+            nn.Linear(indim, hidden1),
+            nn.GELU(),
+            nn.Linear(hidden1, hidden2),
+            nn.GELU(),
+            nn.Linear(hidden2, outdim)
+        )
+
+        # Define the loss function
+        self.loss= nn.CrossEntropyLoss()
 
     def freezeWts(self,n=9):
         """
@@ -34,7 +55,7 @@ class Encoder(nn.module):
             if "patch_embed" in name:
                 param.requires_grad=False
             
-            for i in n:
+            for i in range(n):
                 # or "blocks.1" in name or "blocks.2" in name or "blocks.3" in name or "blocks.4" in name or "blocks.5" in name or "blocks.6" in name:
                 testName= f"blocks.{i}"
                 if testName in name :
@@ -44,7 +65,47 @@ class Encoder(nn.module):
         for param in self.dino_teacher.parameters():
             param.requires_grad=False
 
+    def updateTeacher(self, mom=0.9995):
+        """
+        Updates the teacher weights using an EMA (expected moving average) wrt the student
+        Args: 
+            mom: (int) momentum coefficient for the teacher
+        Returns:
+            None
+        """
 
-        #Example code for the teacher updates
-        # for student_param, teacher_param in zip(dino_student.parameters(), dino_teacher.parameters()):
-        #     teacher_param.data = m * teacher_param.data + (1 - m) * student_param.data
+        # Teacher updates using expected moving averge
+        for student_param, teacher_param in zip(self.dino_student.parameters(), self.dino_teacher.parameters()):
+            teacher_param.data = mom * teacher_param.data + (1 - mom) * student_param.data
+
+
+    def forward(self,processedImg):
+        """
+        Dictates what a single forward pass through the model looks like
+
+        Args:
+            processedImg: (tensor) Preprocessed batch image crops
+                shape:[Batch dim, Number of channels, Height, Width]
+        Returns:
+            norm_proj: normalized student features
+                shape: [batch, outdim]
+
+                
+        """
+        #TODO: Make sure we are able to process batches of images
+
+        #Dino outputs token [CLS,patch1, patch2,... patchN]
+        tokens= self.dino_student(processedImg)
+
+        #Global token
+        CLS=tokens[:,0]
+
+        #Local tokens
+        patches=tokens[:,:1]
+        patch_avg=patches.mean(dim=1)
+
+        projection= projection(patch_avg+CLS)
+        norm_proj= F.normalize(projection, dim=-1)
+
+    
+        return norm_proj
