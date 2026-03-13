@@ -37,8 +37,7 @@ class Encoder(nn.module):
             nn.Linear(hidden2, outdim)
         )
 
-        # Define the loss function
-        self.loss= nn.CrossEntropyLoss()
+
 
     def freezeWts(self,n=9):
         """
@@ -109,3 +108,18 @@ class Encoder(nn.module):
 
     
         return norm_proj
+    
+        # Define the loss function
+    def loss(self,x,y):
+        """
+        Compute the loss between the normalized student and teacher features from forward()
+        Args:
+            x: student features
+            y: teacher features
+
+        Returns: 
+            loss: loss between them 
+
+        """
+        loss= nn.CrossEntropyLoss(x,y)
+        return loss
