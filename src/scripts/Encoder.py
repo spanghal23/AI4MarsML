@@ -93,8 +93,10 @@ class Encoder(nn.module):
         """
         #TODO: Make sure we are able to process batches of images
 
-        #Dino outputs token [CLS,patch1, patch2,... patchN]
-        tokens= self.dino_student(processedImg)
+
+        #TODO: Need to rearrange this code so that we specify whether the student or teacher is feeding though
+        tokens= self.dino_student(processedImg) #Dino outputs token [CLS,patch1, patch2,... patchN]
+
 
         #Global token
         CLS=tokens[:,0]
