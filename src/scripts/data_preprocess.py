@@ -10,44 +10,38 @@ import torchvision.transforms.functional as F
 
 from PIL import Image
 
+#
+# IMAGE INPUT/OUTPUT
+#
 
-def dataTransform(path):
-    """
-    First step in our pipeline. Should always be used before 
-    training to ensure images are of proper size and are adquetely
-    augmented ensure proper domain adjustment
-
-    Args: 
-        path: Path to image
-
-    Returns:
-        image: Torch tensor of standard (224,224) size with transforms applied
-        plotImg: image Tensor converted to Pil image for plotting
+def load_image(path):
+    return Image.open(path)
 
 
-    """
+def convert_tensor_to_image(tensor_img):
+    img = tensor_img.permute(1, 2, 0)
+    # 2. Convert to numpy for matplotlib
+    img = img.detach().cpu().numpy()
 
-    img_clrd= Image.open(path)
+    return F.to_pil_image(img)
 
+def convert_img_arr_to_tensor(img_arr):
+    return torch.from_numpy(img_arr).permute(2, 0, 1)
 
-    #Convert to
-    img=img_clrd.convert('L')
+#
+# IMAGE TRANSFORMATION
+#
 
-
-    # Define a composition of transforms
-    data_transform = transforms.Compose([
-        transforms.Resize((224, 224)),
-        transforms.RandomHorizontalFlip(),
-        # transforms.randomresizedcrop() #TODO: decide on the proper parameters for this
-        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+data_transform_fn = transforms.Compose([
+    transforms.ToImage(),
+    transforms.ToDtype(torch.float32, scale=False),
+    transforms.Grayscale(num_output_channels=3),
+    transforms.Resize((224, 224)),
+    transforms.RandomHorizontalFlip(),
+    # # transforms.randomresizedcrop() #TODO: decide on the proper parameters for this
+    transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
     ])
-
-    image= data_transform(img)
-    plotImg = F.to_pil_image(image)
-
-    return image, plotImg
 
 
 # def readData_unlabeled(image_root):
@@ -69,7 +63,7 @@ def dataTransform(path):
     
 #     Args: 
 #         image_root: Path to the parent directory with the data which is to be read in
-#         GTPaths: List of paths to cooresponding ground truth
+#         GTPaths: List of paths to corresponding ground truth
 #     Returns: 
 #         imageList: List of tuples shape (filepath,label) with to be indexed during training and testing
 

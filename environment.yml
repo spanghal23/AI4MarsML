@@ -1,6 +1,5 @@
 name: cs7641-proj
 channels:
-  - pytorch
   - conda-forge
   - defaults
 dependencies:
@@ -17,6 +16,9 @@ dependencies:
   - wandb>=0.15
   - timm>=0.9
   - opencv>=4.8
+  - datasets
+  - huggingface_hub
+  - transformers
   - pillow>=10.0
   - scipy>=1.11
   - tqdm>=4.65
