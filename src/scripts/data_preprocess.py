@@ -11,6 +11,12 @@ import torchvision.transforms.functional as F
 from PIL import Image
 
 #
+# PIPELINE PARAMETERS
+#
+mean = [0.485, 0.456, 0.406]
+std = [0.229, 0.224, 0.225]
+
+#
 # IMAGE INPUT/OUTPUT
 #
 
@@ -28,6 +34,23 @@ def convert_tensor_to_image(tensor_img):
 def convert_img_arr_to_tensor(img_arr):
     return torch.from_numpy(img_arr).permute(2, 0, 1)
 
+
+def unnormalize(tensor):
+    """
+    Reverses the ImageNet normalization so we can view the image.
+    Written by Gemini 3
+    """
+    # Create tensors for mean and std to allow element-wise math
+    global mean, std
+    mean = torch.tensor(mean).view(3, 1, 1)
+    std = torch.tensor(std).view(3, 1, 1)
+
+    # Reverse the math: (pixel * std) + mean
+    unnorm_tensor = tensor * std + mean
+
+    # Clip values to [0, 1] to avoid artifacts from floating point math
+    return torch.clamp(unnorm_tensor, 0, 1)
+
 #
 # IMAGE TRANSFORMATION
 #
@@ -38,9 +61,15 @@ data_transform_fn = transforms.Compose([
     transforms.Grayscale(num_output_channels=3),
     transforms.Resize((224, 224)),
     transforms.RandomHorizontalFlip(),
-    # # transforms.randomresizedcrop() #TODO: decide on the proper parameters for this
+    transforms.RandomResizedCrop(
+        size=(224, 224),
+        scale=(0.40, 1.0),
+        ratio=(0.75, 1.33),
+        interpolation=transforms.InterpolationMode.BILINEAR,
+        antialias=True
+    ),
     transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    transforms.Normalize(mean=mean, std=std)
     ])
 
 
