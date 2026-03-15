@@ -73,6 +73,43 @@ data_transform_fn = transforms.Compose([
     ])
 
 
+class BaseProdDataset(Dataset):
+    def __init__(self, image_root, transform=None):
+        self.image_root = image_root
+        self.transform = transform
+        self.image_paths = glob.glob(os.path.join(image_root, '*.jpg'))  # Adjust the extension if needed
+
+    def __len__(self):
+        return len(self.image_paths)
+
+def __getitem__(self, idx):
+        item = self.image_list[idx]
+        
+        # Handle both labeled (tuple) and unlabeled (string filepath) data
+        if isinstance(item, tuple):
+            img_path, label = item
+        else:
+            img_path = item
+            label = -1 # Dummy label for unlabeled data
+            
+        # 1. Load raw image from disk
+        img = load_image(img_path)
+        
+        # 2. Apply transformations
+        if self.transform_fn:
+            img = self.transform_fn(img)
+            
+        return img, label
+
+if __name__ == "__main__":
+    dataset = BaseProdDataset(image_root='IMAGE PATH', transform=data_transform_fn)
+    dataloader = DataLoader(dataset, batch_size=32, shuffle=True)
+
+    for images, labels in dataloader:
+        print(images.shape)  # Should be [32, 3, 224, 224]
+        print(labels)        # Should be a tensor of shape [32] with labels or -1 for unlabeled data
+        break
+
 # def readData_unlabeled(image_root):
 #     """
 #     Read in all unlabeled BaseProd images to a list to be indexed during training
