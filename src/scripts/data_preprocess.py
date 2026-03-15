@@ -9,6 +9,7 @@ import torchvision.transforms.v2 as transforms
 import torchvision.transforms.functional as F
 
 from PIL import Image
+from torch.utils.data import Dataset, DataLoader
 
 #
 # PIPELINE PARAMETERS
@@ -74,43 +75,40 @@ data_transform_fn = transforms.Compose([
 
 
 class BaseProdDataset(Dataset):
-    def __init__(self, image_root, transform=None):
-        self.image_root = image_root
+    def __init__(self, image_list, transform=None):
+        self.image_paths = image_list
         self.transform = transform
-        self.image_paths = glob.glob(os.path.join(image_root, '*.jpg'))  # Adjust the extension if needed
 
     def __len__(self):
         return len(self.image_paths)
 
-def __getitem__(self, idx):
-        item = self.image_list[idx]
+    def __getitem__(self, idx):
+        item = self.image_paths[idx]
         
-        # Handle both labeled (tuple) and unlabeled (string filepath) data
         if isinstance(item, tuple):
             img_path, label = item
         else:
             img_path = item
-            label = -1 # Dummy label for unlabeled data
+            label = -1
             
-        # 1. Load raw image from disk
         img = load_image(img_path)
-        
-        # 2. Apply transformations
-        if self.transform_fn:
-            img = self.transform_fn(img)
+
+        if self.transform:
+            img = self.transform(img)
             
         return img, label
 
 if __name__ == "__main__":
-    dataset = BaseProdDataset(image_root='IMAGE PATH', transform=data_transform_fn)
-    dataloader = DataLoader(dataset, batch_size=32, shuffle=True)
+    unlabeled_files = readData_unlabeled('/Users/sameer/Documents/CS 7641/CS7641-Group-6-Proposal/src/LocalSubset/RS_COLOR')
+    dataset = BaseProdDataset(image_list=unlabeled_files, transform=data_transform_fn)
+    dataloader = DataLoader(dataset, batch_size=32, shuffle=True, num_workers=4, pin_memory=True)
 
     for images, labels in dataloader:
-        print(images.shape)  # Should be [32, 3, 224, 224]
-        print(labels)        # Should be a tensor of shape [32] with labels or -1 for unlabeled data
+        print(f"Image batch shape: {images.shape}")  
+        print(f"Labels: {labels}")        
         break
 
-# def readData_unlabeled(image_root):
+def readData_unlabeled(image_root):
 #     """
 #     Read in all unlabeled BaseProd images to a list to be indexed during training
     
@@ -119,8 +117,11 @@ if __name__ == "__main__":
 
 #     Returns: 
 #         imageList: List of filepaths 
-
 #     """
+
+    imageList = [p for p in glob.glob(os.path.join(image_root, '*.*')) 
+        if p.lower().endswith(('.png', '.jpg', '.jpeg'))]
+    return imageList
 
 
 # def readData_labeled(image_root):
