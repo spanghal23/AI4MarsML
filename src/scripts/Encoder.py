@@ -6,10 +6,9 @@ import torch.nn.functional as F
 import sys
 from pathlib import Path
 sys.path.append(str(Path().resolve().parents[0]))
-from src.scripts import data_preprocess as dp
 
 
-class Encoder(nn.module):
+class Encoder(nn.Module):
     """Building off the pretrained DINO backbone + projection head"""
 
     def __init__(self,indim=384,outdim=256, hidden1=350, hidden2=275):
@@ -23,8 +22,7 @@ class Encoder(nn.module):
                                         'dinov2_vits14', pretrained=True)
         
         #Use our freezeWts() to freeze the student and teacher as specifed in the docsting
-        self.dino_student=self.freezeWts(self.dino_student,n=9)
-        self.dino_teacher=self.freezeWts(self.dino_teacher)
+        self.freezeWts(n=9)
 
         #Initialize the projection head
         # TODO: What are the good dimensions for our hidden1 and hidden2
@@ -78,7 +76,21 @@ class Encoder(nn.module):
             teacher_param.data = mom * teacher_param.data + (1 - mom) * student_param.data
 
 
-    def forward(self,processedImg):
+    def _extract_tokens(self, backbone, processedImg):
+        """Extract CLS and patch-token averages from a DINOv2 backbone output."""
+        if hasattr(backbone, "forward_features"):
+            features = backbone.forward_features(processedImg)
+            cls_token = features["x_norm_clstoken"]
+            patch_tokens = features["x_norm_patchtokens"]
+            return cls_token, patch_tokens.mean(dim=1)
+
+        tokens = backbone(processedImg)
+        cls_token = tokens[:, 0]
+        patch_tokens = tokens[:, 1:]
+        return cls_token, patch_tokens.mean(dim=1)
+
+
+    def forward(self, processedImg, use_teacher=False):
         """
         Dictates what a single forward pass through the model looks like
 
@@ -94,25 +106,17 @@ class Encoder(nn.module):
         #TODO: Make sure we are able to process batches of images
 
 
-        #TODO: Need to rearrange this code so that we specify whether the student or teacher is feeding though
-        tokens= self.dino_student(processedImg) #Dino outputs token [CLS,patch1, patch2,... patchN]
+        backbone = self.dino_teacher if use_teacher else self.dino_student
+        cls_token, patch_avg = self._extract_tokens(backbone, processedImg)
 
-
-        #Global token
-        CLS=tokens[:,0]
-
-        #Local tokens
-        patches=tokens[:,:1]
-        patch_avg=patches.mean(dim=1)
-
-        projection= projection(patch_avg+CLS)
-        norm_proj= F.normalize(projection, dim=-1)
+        projection = self.projection(patch_avg + cls_token)
+        norm_proj = F.normalize(projection, dim=-1)
 
     
         return norm_proj
     
         # Define the loss function
-    def loss(self,x,y):
+    def loss(self, student_features, teacher_features, student_temp=0.1, teacher_temp=0.04):
         """
         Compute the loss between the normalized student and teacher features from forward()
         Args:
@@ -123,5 +127,7 @@ class Encoder(nn.module):
             loss: loss between them 
 
         """
-        loss= nn.CrossEntropyLoss(x,y)
-        return loss
+        # DINO-style distillation objective on temperature-scaled distributions.
+        student_log_probs = F.log_softmax(student_features / student_temp, dim=-1)
+        teacher_probs = F.softmax(teacher_features.detach() / teacher_temp, dim=-1)
+        return -(teacher_probs * student_log_probs).sum(dim=-1).mean()
