@@ -4,10 +4,10 @@ import os.path
 import glob
 import argparse
 from io import BytesIO
+import pyarrow.parquet as pq
 
 import torchvision.transforms.v2 as transforms
 import torchvision.transforms.functional as F
-import pandas as pd
 
 from PIL import Image
 from torch.utils.data import Dataset, DataLoader
@@ -25,12 +25,14 @@ STD_TENSOR = torch.tensor(std).view(3, 1, 1)
 #
 
 def load_image(path):
+    # Load image from any possible data storage type
     if isinstance(path, (str, os.PathLike)):
         return Image.open(path).convert("RGB")
 
     if isinstance(path, (bytes, bytearray)):
         return Image.open(BytesIO(path)).convert("RGB")
 
+    # Common parquet/huggingface image struct: {"bytes": ..., "path": ...}
     if isinstance(path, dict):
         if path.get("bytes") is not None:
             return Image.open(BytesIO(path["bytes"])).convert("RGB")
@@ -46,8 +48,9 @@ def load_image(path):
 
 
 def convert_tensor_to_image(tensor_img):
+    # Change shape
     img = tensor_img.permute(1, 2, 0)
-    # 2. Convert to numpy for matplotlib
+    # Convert to numpy for matplotlib
     img = img.detach().cpu().numpy()
 
     return F.to_pil_image(img)
@@ -57,10 +60,7 @@ def convert_img_arr_to_tensor(img_arr):
 
 
 def unnormalize(tensor):
-    """
-    Reverses the ImageNet normalization so we can view the image.
-    Written by Gemini 3
-    """
+    """Reverses the ImageNet normalization so we can view a post-transform image."""
     # Reverse the math: (pixel * std) + mean
     unnorm_tensor = tensor * STD_TENSOR + MEAN_TENSOR
 
@@ -73,7 +73,7 @@ def unnormalize(tensor):
 
 data_transform_fn = transforms.Compose([
     transforms.ToImage(),
-    transforms.ToDtype(torch.float32, scale=False),
+    transforms.ToDtype(torch.float32, scale=True),
     transforms.Grayscale(num_output_channels=3),
     transforms.Resize((224, 224)),
     transforms.RandomHorizontalFlip(),
@@ -124,31 +124,63 @@ def _build_local_transform(size=96):
 
 
 class BaseProdDataset(Dataset):
-    def __init__(self, image_list, transform=None):
-        self.image_paths = image_list
+    def __init__(self, parquet_paths, transform=None, image_col="color", limit=None):
+        self.parquet_paths = [parquet_paths] if isinstance(parquet_paths, str) else list(parquet_paths)
         self.transform = transform
+        self.image_col = image_col
+        self.limit = limit
+        self.cumulative_sizes = []
+        
+        total_rows = 0
+        for path in self.parquet_paths:
+            pf = pq.ParquetFile(path)
+            rows_in_file = pf.metadata.num_rows
+            
+            if self.limit is not None:
+                remaining = self.limit - total_rows
+                if remaining <= 0:
+                    break
+                rows_to_add = min(rows_in_file, remaining)
+            else:
+                rows_to_add = rows_in_file
+                
+            total_rows += rows_to_add
+            self.cumulative_sizes.append(total_rows)
 
     def __len__(self):
-        return len(self.image_paths)
+        return self.cumulative_sizes[-1] if self.cumulative_sizes else 0
+
+    def get_raw_image(self, idx):
+        file_idx = 0
+        for i, size in enumerate(self.cumulative_sizes):
+            if idx < size:
+                file_idx = i
+                break
+        
+        local_idx = idx if file_idx == 0 else idx - self.cumulative_sizes[file_idx-1]
+        path = self.parquet_paths[file_idx]
+        
+        pf = pq.ParquetFile(path)
+        
+        rg_idx = 0
+        current_rg_start = 0
+        for i in range(pf.metadata.num_row_groups):
+            rg_num_rows = pf.metadata.row_group(i).num_rows
+            if local_idx < current_rg_start + rg_num_rows:
+                rg_idx = i
+                break
+            current_rg_start += rg_num_rows
+            
+        idx_in_rg = local_idx - current_rg_start
+        table = pf.read_row_group(rg_idx, columns=[self.image_col])
+        img_data = table[self.image_col][idx_in_rg].as_py()
+        return load_image(img_data)
 
     def __getitem__(self, idx):
-        item = self.image_paths[idx]
-        
-        if isinstance(item, tuple):
-            img_path, label = item
-        elif isinstance(item, dict):
-            img_path = item.get("image", item)
-            label = item.get("label", -1)
-        else:
-            img_path = item
-            label = -1
-            
-        img = load_image(img_path)
-
+        img = self.get_raw_image(idx)
         if self.transform:
             img = self.transform(img)
-            
-        return img, label
+        return img, -1
 
 
 class DINOMultiCropDataset(Dataset):
@@ -156,27 +188,25 @@ class DINOMultiCropDataset(Dataset):
 
     def __init__(
         self,
-        image_list,
+        parquet_paths,
         num_global_crops=2,
         num_local_crops=6,
         global_transform=None,
         local_transform=None,
+        image_col="color",
+        limit=None
     ):
-        self.image_paths = image_list
+        self.base_dataset = BaseProdDataset(parquet_paths, image_col=image_col, limit=limit)
         self.num_global_crops = num_global_crops
         self.num_local_crops = num_local_crops
         self.global_transform = global_transform or _build_global_transform()
         self.local_transform = local_transform or _build_local_transform()
 
     def __len__(self):
-        return len(self.image_paths)
+        return len(self.base_dataset)
 
     def __getitem__(self, idx):
-        item = self.image_paths[idx]
-        if isinstance(item, dict):
-            img = load_image(item.get("image", item))
-        else:
-            img = load_image(item)
+        img = self.base_dataset.get_raw_image(idx)
         global_crops = [self.global_transform(img) for _ in range(self.num_global_crops)]
         local_crops = [self.local_transform(img) for _ in range(self.num_local_crops)]
         return {
@@ -205,70 +235,18 @@ def dino_multicrop_collate(batch):
     }
 
 
-def readData_unlabeled(image_root):
-    parquet_files = glob.glob(os.path.join(image_root, "**", "*.parquet"), recursive=True)
-    if parquet_files:
-        return readData_unlabeled_from_parquet(parquet_files)
-
-    image_list = [
-        p for p in glob.glob(os.path.join(image_root, "**", "*.*"), recursive=True)
-        if p.lower().endswith((".png", ".jpg", ".jpeg"))
-    ]
-    return sorted(image_list)
-
-
-def _resolve_column(columns, explicit_name, candidates, required=True):
-    if explicit_name is not None:
-        if explicit_name not in columns:
-            raise ValueError(f"Column '{explicit_name}' not found in parquet columns: {list(columns)}")
-        return explicit_name
-
-    for name in candidates:
-        if name in columns:
-            return name
-
-    if required:
-        raise ValueError(
-            f"Could not infer required parquet column from candidates {candidates}. "
-            f"Available columns: {list(columns)}"
-        )
-    return None
-
-
-def readData_unlabeled_from_parquet(
-    parquet_paths,
-    image_col=None,
-    label_col=None,
-    path_col=None,
-    limit=None,
-):
-    """Return a list of records that BaseProdDataset/DINOMultiCropDataset can consume.
-
-    Each record is a dict with keys: image, label, path.
+def get_parquet_files(data_dir, specific_files=None):
     """
-    records = []
-    image_candidates = ("image", "img", "pixel_values", "image_bytes", "bytes")
-    label_candidates = ("label", "labels", "target", "class", "class_id", "y")
-    path_candidates = ("path", "image_path", "filepath", "file_name")
-
-    for parquet_path in sorted(parquet_paths):
-        frame = pd.read_parquet(parquet_path)
-        resolved_image_col = _resolve_column(frame.columns, image_col, image_candidates, required=True)
-        resolved_label_col = _resolve_column(frame.columns, label_col, label_candidates, required=False)
-        resolved_path_col = _resolve_column(frame.columns, path_col, path_candidates, required=False)
-
-        for _, row in frame.iterrows():
-            records.append(
-                {
-                    "image": row[resolved_image_col],
-                    "label": row[resolved_label_col] if resolved_label_col else -1,
-                    "path": row[resolved_path_col] if resolved_path_col else None,
-                }
-            )
-            if limit is not None and len(records) >= limit:
-                return records
-
-    return records
+    Finds parquet files in a directory, optionally filtering by specific filenames.
+    """
+    all_files = glob.glob(os.path.join(data_dir, "**", "*.parquet"), recursive=True)
+    
+    if specific_files:
+        if isinstance(specific_files, str):
+            specific_files = [specific_files]
+        return [f for f in all_files if os.path.basename(f) in specific_files]
+    
+    return sorted(all_files)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Data preprocessing script")
@@ -276,12 +254,28 @@ if __name__ == "__main__":
         "--data_dir", 
         type=str, 
         default='./src/LocalSubset/RS_COLOR',
-        help="Path to the directory containing unlabeled images"
+        help="Path to the directory containing parquet files"
+    )
+    parser.add_argument(
+        "--files",
+        nargs="*",
+        help="Specific parquet filenames to load (e.g. train-00009-of-00106.parquet)"
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        help="Limit the total number of images to load"
     )
     args = parser.parse_args()
 
-    unlabeled_files = readData_unlabeled(args.data_dir)
-    dataset = BaseProdDataset(image_list=unlabeled_files, transform=data_transform_fn)
+    parquet_files = get_parquet_files(args.data_dir, args.files)
+    if not parquet_files:
+        print("No parquet files found!")
+        exit()
+        
+    print(f"Loading {len(parquet_files)} parquet files...")
+    
+    dataset = BaseProdDataset(parquet_paths=parquet_files, transform=data_transform_fn, limit=args.limit)
     dataloader = DataLoader(dataset, batch_size=32, shuffle=True, num_workers=4, pin_memory=True)
 
     for images, labels in dataloader:
@@ -289,7 +283,7 @@ if __name__ == "__main__":
         print(f"Labels: {labels}")        
         break
 
-    dino_dataset = DINOMultiCropDataset(image_list=unlabeled_files)
+    dino_dataset = DINOMultiCropDataset(parquet_paths=parquet_files, limit=args.limit)
     dino_loader = DataLoader(
         dino_dataset,
         batch_size=8,
@@ -304,18 +298,3 @@ if __name__ == "__main__":
     print(f"Local views: {len(sample_batch['local_crops'])}")
     print(f"Global crop shape: {sample_batch['global_crops'][0].shape}")
     print(f"Local crop shape: {sample_batch['local_crops'][0].shape}")
-
-
-# def readData_labeled(image_root):
-#     """
-#     Read in all labeled AI4Mars images along with their ground truth label for testing
-    
-#     Args: 
-#         image_root: Path to the parent directory with the data which is to be read in
-#         GTPaths: List of paths to corresponding ground truth
-#     Returns: 
-#         imageList: List of tuples shape (filepath,label) with to be indexed during training and testing
-
-#     """
-
-#     return
