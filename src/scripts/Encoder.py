@@ -76,20 +76,6 @@ class Encoder(nn.Module):
             teacher_param.data = mom * teacher_param.data + (1 - mom) * student_param.data
 
 
-    def _extract_tokens(self, backbone, processedImg):
-        """Extract CLS and patch-token averages from a DINOv2 backbone output."""
-        if hasattr(backbone, "forward_features"):
-            features = backbone.forward_features(processedImg)
-            cls_token = features["x_norm_clstoken"]
-            patch_tokens = features["x_norm_patchtokens"]
-            return cls_token, patch_tokens.mean(dim=1)
-
-        tokens = backbone(processedImg)
-        cls_token = tokens[:, 0]
-        patch_tokens = tokens[:, 1:]
-        return cls_token, patch_tokens.mean(dim=1)
-
-
     def forward(self, processedImg, use_teacher=False):
         """
         Dictates what a single forward pass through the model looks like
