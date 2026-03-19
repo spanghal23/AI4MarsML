@@ -77,7 +77,7 @@ Add results and discussion here
 
 | Name | Midterm Contributions |
 |------|----------------------|
-| Harrison | Earth DataSet acquisition, Data Preprocessing (data_preprocess.py), Self-Supervised Dino V2 retrainnig architecture (Encoder.py and trainer.py).| 
+| Harrison | Earth DataSet acquisition, Data Preprocessing (data_preprocess.py), Self-Supervised Dino V2 retrainnig architecture (Encoder.py and trainer.py), Methods section (self-supervised and data pre-processing), Next steps section.| 
 | Trisha |  |
 | Noah |  |
 | Steven |  |
