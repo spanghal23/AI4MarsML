@@ -42,14 +42,15 @@ This entails mimicking the student-teacher self-supervised training method used 
 ### 3.2 Data Preprocessing
 ### 3.3 Unsupervised
 
+
 ## 4. Results and Discussion
+### 4.1 Visualizations
+### 4.2 Quantitative Metrics
+### 4.3 Analysis of 1+ Algorithm/Model
+### 4.4 Next Steps
+Moving forward, our group will build upon the foundational code and results from this midpoint checkpoint create an improved DINO-based feature encoder which will produce even better clustering. We will then use the clusterings to create a full set of semantic masks for the BASEPROD dataset. Once this is in place we will train a semantic segmentation model similar to DeepLabV3 using the previously created masks as pseudo-labels for the earthbased imagery in BASEPROD. Once the model has been trained on these pseudo masks we will test (ie. simulate a mission to Mars) by observing our model’s performance on the AI4Mars dataset.
 
-Add results and discussion here
 
-✅Visualizations
-✅Quantitative Metrics
-✅Analysis of 1+ Algorithm/Model
-✅Next Steps
 
 ## 5. References
 
