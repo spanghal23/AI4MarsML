@@ -33,9 +33,19 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 
 Add methods here
 
-## 4. Potential Results and Discussion
+✅1+ Data Preprocessing Method Implemented
+✅1+ ML Algorithms/Models Implemented
+✅CS 7641: Unsupervised and Supervised Learning Method Implemented
+✅CS 4641: Supervised Learning or Unsupervised Method Implemented (Supervised is highly recommended)
+
+## 4. Results and Discussion
 
 Add results and discussion here
+
+✅Visualizations
+✅Quantitative Metrics
+✅Analysis of 1+ Algorithm/Model
+✅Next Steps
 
 ## 5. References
 
