@@ -86,7 +86,7 @@ Add results and discussion here
 |------|----------------------|
 | Harrison | Earth DataSet acquisition, Data Preprocessing (data_preprocess.py), Self-Supervised Dino V2 retrainnig architecture (Encoder.py and trainer.py), Methods section (self-supervised and data pre-processing), Next steps section.| 
 | Trisha |  |
-| Noah |  |
+| Noah |Built architecture to facilitate feature extraction of all BASEPROD images on PACE (extract_all). Ran silhouette score and elbow curve analysis for k=2-10 across the full set of features. Implemented faiss GPU kmeans to accelerate full dataset labeling and generation of pseudo-masks, t-SNE visualizations, and segmentation grids.|
 | Steven |  |
 | Sameer |  |
 
