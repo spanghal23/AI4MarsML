@@ -1,0 +1,24 @@
+Introduction/Background: refer to guidance from the proposal checklist
+
+Problem Definition: refer to guidance from the proposal checklist
+
+Methods: Present at least one implemented solution including specific data processing method(s) and machine learning algorithm(s). Explain why your chosen model(s) and method(s) were selected.
+
+✅1+ Data Preprocessing Method Implemented
+✅1+ ML Algorithms/Models Implemented
+✅CS 7641: Unsupervised and Supervised Learning Method Implemented
+✅CS 4641: Supervised Learning or Unsupervised Method Implemented (Supervised is highly recommended)
+Results and Discussion: Discuss the results of your methods and present visualizations and quantitative scoring metrics. What does your visualization/metric tell you? Why did your model perform well/poorly? What are the next steps you plan to take?
+
+✅Visualizations
+✅Quantitative Metrics
+✅Analysis of 1+ Algorithm/Model
+✅Next Steps
+References: refer to guidance from the proposal checklist
+
+✅Gantt Chart: list each members’ planned responsibilities for the entirety of the project. Feel free to use the Fall and Spring semester sample Gantt Chart.
+✅Contribution Table: list all group members’ names and explicit contributions in preparing the midterm using the format below.
+Name	Midterm Contributions
+Member1	Contributions
+Member2	Contributions
+…	…
