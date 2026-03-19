@@ -6,10 +6,6 @@
 
 ## 1. Introduction / Background
 
-<!-- Literature review: cite 3-5 relevant papers on Mars terrain classification, ML for rover navigation, etc. -->
-<!-- Dataset description: AI4Mars, 35K images, 326K labels, from Curiosity/Opportunity/Spirit -->
-<!-- Dataset link -->
-<!-- Motivation: Spirit rover getting stuck, need for autonomous terrain assessment -->
 
 ### 1.1 Literature review
 Operating a planetary rover is a challenging task, but is vital to our understanding of our solar system. Given the astronomical distance between Earth and celestial bodies, real-time communication and control become impractical; thus, autonomy is key for any successful rover mission. As such, robust computer vision algorithms are critical for navigation during these missions. With that said, even our most advanced rovers have relied purely on classical CV techniques to assess the traversability of their terrain. While these systems are powerful, they lack semantic information which may help the rover avoid hazardous driving conditions [[1](https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9523149)].
@@ -23,10 +19,6 @@ We also plan to train our model using data from an Earth-based Mars analog envir
 
 ## 2. Problem Definition
 
-<!-- What problem are you solving? -->
-<!-- Problem 1: Terrain classification (soil, bedrock, sand, big rocks) -->
-<!-- Problem 2: Traversability regression (continuous safety score 0-1) -->
-<!-- Why does this matter? Real-world impact for future Mars missions -->
 
 How can we train a model to robustly perform semantic segmentation for the exploration of an planet? While semantic segmentation is a well-explored task in modern CV, how can it be leveraged in the absence of training data from the target terrain? One approach is to simulate the surface of the extraterrestrial world on Earth, and use data from field tests in these environments to prepare the deep network for the true environment. 
 We intend to simulate the task of preparing a CV module for a hypothetical mission to Mars. Instead, we will use solely earth-based datasets to train our model and subsequently test our model on Mars imagery from the datasets listed above.
@@ -75,16 +67,9 @@ Add results and discussion here
 
 | Name | Proposed Contributions |
 |------|----------------------|
-| Harrison | Introduction & Background, Problem Definition, References, Dataset Research, Slide Deck Creation |
-| Trisha | Methods, Dataset Research, Slide Deck Creation, References |
-| Noah | Potential Results & Discussion, GitHub Pages & Repo Setup, Gantt Chart & Contribution Table, Slide Deck Creation |
-| Steven | Methods, Dataset Research, Slide Deck Creation, GitHub Repo Formatting, References |
-| Sameer | Potential Results & Discussion, Slide Deck Creation |
+| Harrison | |
+| Trisha |  |
+| Noah |  |
+| Steven |  |
+| Sameer |  |
 
-We wish to opt in to be considered for the “Outstanding Project” award.
-
-<!-- ## 8. Checkpoint Discussion -->
-
-<!-- Brief timeline for midterm and final deliverables -->
-<!-- What will be completed by midterm checkpoint? -->
-<!-- What will be completed by final report? -->
