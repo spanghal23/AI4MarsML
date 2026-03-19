@@ -71,7 +71,7 @@ Moving forward, our group will build upon the foundational code and results from
 
 [8] A. Zadaianchuk, M. Kleindessner, Y. Zhu, F. Locatello, and T. Brox, “Unsupervised semantic segmentation with self-supervised object-centric representations,” arXiv, Jul. 2022, doi:10.48550/arXiv.2207.05027.​
 
-​
+​​[9] M. Oquab, T. Darcet, T. Moutakanni, H. Vo, M. Szafraniec, L. Khalidov, P. Fernández, D. Haziza, F. Massa, O. LeCun, and others, “DINOv2: Learning robust visual features without supervision,” *arXiv preprint arXiv:2304.07193*, 2023.
 
 
 ## 6. Gantt Chart
