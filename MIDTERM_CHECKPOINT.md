@@ -32,18 +32,15 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 
 
 ## 3. Methods
-Our group intended to leverage a combination of self-supervised and unsupervised learning methods to create psuedo lables for the unlabeled BASEPROD dataset and then utilize those to train a semenatic segmentation model that can ultimately identify things on Mars. As such, our midterm models are centered around creating the pseudo-labels for the next step in the pipeline. 
+Our group intended to leverage a combination of self-supervised and unsupervised learning methods to create pseudo labels for the unlabeled BASEPROD dataset and then utilize those to train a semantic segmentation model that can ultimately identify things on Mars. As such, our midterm models are centered around creating the pseudo-labels for the next step in the pipeline.  
+
 
 ### 3.1 Supervised Learning
 In order to create the pseudo labels, our group must first have a robust deep network to perform features extraction on the images in our unlabeled dataset. Based on the guidance of [[8](https://arxiv.org/abs/2207.05027)], we find Dino V2 to be the best starting place. Dino V2 utilizes a fully, self-supervised training scheme to acheive incredibly robust features without labeled data. Our group wanted to leverage the outstanding performance of the pretrained DINO V2, however this model is trained on ImageNet which differs a non-negligable amount from AI4MARS (our intended environment). As such, we believe we will get the best performance by retraining the last 3 layers of the DINO V2 model. This is because, even though DINO was trained on things like buildings, cars, and people, the intial layers capture low-level texture features which are extremely useful for our purposes. We choose to retrain the final layers (which represent high level semantic labels like dogs, faces, etc) so we can leverage the low-level features and adapt them to capture Mars-like features. 
 
-This entails mimicing the student-teacher self-supervised training method used to train the original backbone. 
-
+This entails mimicking the student-teacher self-supervised training method used to train the original backbone. As specified in [[9](https://arxiv.org/abs/2304.07193)], the process utilizes heavy image augmentation and two identical networks to accomplish the training process. The pipeline begins by creating 8-10 augmentations of each image that is to be fed through the network. Key augmentations include multi-cropping, random rotations, color jitter, and random solarization. Once the aigmentations have been made different combinations of crops and color changes are feed to the student and teacher networks. Importantly, the student and teacher never see a matching pair of augmentations and the teacher receives only full image crops (global image field), while the student receives partial images and full images. Once each network receives an augmented images, the network produces encodings and, after normalizing, the loss between the two encodings is compared. This loss is used to perform a backpropagation on the student network only (and for our case, only the last 3 layers of the student network). Once the student has been updated, the weights of the teacher are updated using an expected moving average: $\theta_{teacher}=\ x\cdot\theta_{teacher,\ prev}+\left(1-x\right)\theta_{student}$. Where x is the “momentum coefficient”, a hyperparameter which allows the practitioner to adjust the speed that the teacher reacts to the student’s updated weights. This process is completed for all images over a number of epochs until the training process is complete.  
 ### 3.2 Data Preprocessing
 ### 3.3 Unsupervised
-
-$\theta_{teacher}=\ x\cdot\theta_{teacher,\ prev}+\left(1-x\right)\theta_{student}$
-
 
 ## 4. Results and Discussion
 
