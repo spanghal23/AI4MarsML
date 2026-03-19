@@ -73,9 +73,9 @@ Add results and discussion here
 
 [GANTT CHART](https://docs.google.com/spreadsheets/d/1EfhlmV8r-KDdVRH3xDKK7vBTnsVf715w/edit?usp=sharing&ouid=105544080046918198198&rtpof=true&sd=true)
 
-## 7. Contribution Table (Redo this to match current contributions)
+## 7. Contribution Table 
 
-| Name | Proposed Contributions |
+| Name | Midterm Contributions |
 |------|----------------------|
 | Harrison | Earth DataSet acquisition, Data Preprocessing (data_preprocess.py), Self-Supervised Dino V2 retrainnig architecture (Encoder.py and trainer.py).| 
 | Trisha |  |
