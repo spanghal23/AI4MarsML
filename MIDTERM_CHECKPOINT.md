@@ -32,13 +32,18 @@ We intend to explore and solve these challenges using a mixture of data pre-proc
 
 
 ## 3. Methods
+Our group intended to leverage a combination of self-supervised and unsupervised learning methods to create psuedo lables for the unlabeled BASEPROD dataset and then utilize those to train a semenatic segmentation model that can ultimately identify things on Mars. As such, our midterm models are centered around creating the pseudo-labels for the next step in the pipeline. 
 
-Add methods here
+### 3.1 Supervised Learning
+In order to create the pseudo labels, our group must first have a robust deep network to perform features extraction on the images in our unlabeled dataset. Based on the guidance of [[8] (https://arxiv.org/abs/2207.05027)], we find Dino V2 to be the best starting place. Dino V2 utilizes a fully, self-supervised training scheme to acheive incredibly robust features without labeled data. Our group wanted to leverage the outstanding performance of the pretrained DINO V2, however this model is trained on ImageNet which differs a non-negligable amount from AI4MARS (our intended environment). As such, we believe we will get the best performance by retraining the last 3 layers of the DINO V2 model. This is because, even though DINO was trained on things like buildings, cars, and people, the intial layers capture low-level texture features which are extremely useful for our purposes. We choose to retrain the final layers (which represent high level semantic labels like dogs, faces, etc) so we can leverage the low-level features and adapt them to capture Mars-like features. 
 
-✅1+ Data Preprocessing Method Implemented
-✅1+ ML Algorithms/Models Implemented
-✅CS 7641: Unsupervised and Supervised Learning Method Implemented
-✅CS 4641: Supervised Learning or Unsupervised Method Implemented (Supervised is highly recommended)
+This entails mimicing the student-teacher self-supervised training method used to train the original backbone. 
+
+### 3.2 Data Preprocessing
+### 3.3 Unsupervised
+
+
+
 
 ## 4. Results and Discussion
 
