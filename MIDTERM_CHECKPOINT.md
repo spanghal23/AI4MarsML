@@ -1,4 +1,4 @@
-# Semantic segmentation model for Mars rover navigation
+# Semantic segmentation model for Mars rover navigation (Midterm Checkpoint)
 
 **CS 7641 - Machine Learning | Group 6 | Spring 2026**
 
