@@ -42,8 +42,8 @@ This entails mimicing the student-teacher self-supervised training method used t
 ### 3.2 Data Preprocessing
 ### 3.3 Unsupervised
 
+$\theta_{teacher}=\ x\cdot\theta_{teacher,\ prev}+\left(1-x\right)\theta_{student}$
 
- \theta_{teacher}=\ x\cdot\theta_{teacher,\ prev}+\left(1-x\right)\theta_{student}
 
 ## 4. Results and Discussion
 
