@@ -77,7 +77,7 @@ Add results and discussion here
 
 | Name | Proposed Contributions |
 |------|----------------------|
-| Harrison | |
+| Harrison | | Earth DataSet acquisition, Data Preprocessing (data_preprocess.py), Self-Supervised Dino V2 retrainnig architecture (Encoder.py and trainer.py).
 | Trisha |  |
 | Noah |  |
 | Steven |  |
