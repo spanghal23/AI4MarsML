@@ -48,7 +48,7 @@ Data pre-processing and image augmentation are core parts of the DINO V2 student
 In the future, we may explore a new variety of image argumentations which may increase the robustness of our fine-tuned encoder such as random solarization and recoloring. 
 
 
-### 3.3 Unsupervised
+### 3.3 Unsupervised Learning
 Using the pretrained DINOv2 model to obtain patch-level features, we applied unsupervised clustering in attempt to group visually similar patches into semantic terrian categories without manual annotation.
 
 ### Feature Extraction
@@ -67,6 +67,12 @@ We used **faiss GPU KMeans** to facilitate fast clustering within PACE. For this
 
 We also ran **k=6** as an over-clustering experiment following the COMUS paper methodology [[10](https://arxiv.org/abs/2207.05027)], which can reveal finer terrain sub-types before merging.
 
+#### Script Variants
+
+Two separate clustering scripts were developed to cleanly isolate the effect of spatial debiasing:
+
+- **`clustering_faissKMEANS.py`** - the original script. This uses DINOv2 patch features with no preprocessing, reshapes the feature array, and passes to faiss.
+- **`clustering_faissKMEANS_debias.py`** - adds per-position mean subtraction before clustering. Here, the training features were loaded with shape `(n_train, 4096, 384)`, and the mean feature vector at each of the 4,096 patch positions was computed and subtracted across the training set. This position mean was then applied to labels assigned to the full dataset. By doing this, we intended to remove fixed layout bias (sky at top, groud at bottom) so that the clustering has a better chance at respoinding to the terrain texture.
 ## 4. Results and Discussion
 
 ### 4.1 Visualizations
@@ -79,7 +85,7 @@ The following grids show 20 representative images evenly spaced across all 31,70
 
 ![k=4 segmentation grid — images 5–9](Results/64x64/clustering_k4/k-means_002.png)
 
-| Color | Cluster | Terrain Type |
+| Color | Cluster | Terrain Type (Maybe?) |
 |-------|---------|--------------|
 | Blue  | 0 | Dark regions / shadows |
 | Red   | 1 | Sandy flat ground |
@@ -100,13 +106,19 @@ The upsampled masks are overlaid directly on the original images to confirm spat
 
 ![Pixel-level overlay — images 5–9](Results/pixel_vis_k4/pixel_labels_002.png)
 
+#### Segmentation Grids (k=3, Position Debiased)
+
+![k=3 debiased segmentation grid](Results/64x64/clustering_k3_debias/k-means_001.png)
+
+We determined that k=3 is the optimal value for the debiased experiment. Visual inspection of the results indicate that this method is certainly good for identifying the sky but it struggles to provide ground-level terrain identification. 
+
 #### t-SNE Projections
 
 t-SNE projections of 3,000 patch features colored by cluster assignment confirm that the clusters occupy well-separated regions of the feature space.
 
-| k=4 | k=6 |
-|-----|-----|
-| ![t-SNE k=4](Results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](Results/64x64/clustering_k6/tsne_kmeans.png) |
+| k=4 (raw) | k=6 (raw) | k=3 (debiased) |
+|-----------|-----------|----------------|
+| ![t-SNE k=4](Results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](Results/64x64/clustering_k6/tsne_kmeans.png) | ![t-SNE k=3 debiased](Results/64x64/clustering_k3_debias/tsne_kmeans.png) |
 
 ### 4.2 Quantitative Metrics
 
@@ -114,16 +126,27 @@ t-SNE projections of 3,000 patch features colored by cluster assignment confirm 
 
 | Run | k | Preprocessing | Training Images | Silhouette Score |
 |-----|---|---------------|-----------------|-----------------|
-| Full dataset (v1) | 4 | Raw features | 2,000 | **0.1074** ✓ best |
-| Full dataset (v2) | 6 | Raw features | 2,000 | 0.0971 |
-| 500-image ablation | 4 | Raw features | 500 (evenly spaced) | 0.0824 |
-| L2 normalization (v2) | 4 | L2-normalized | 2,000 | 0.1028 |
-| Position debias (v3) | 4 | Per-position mean subtracted | 2,000 | 0.0758 |
+| Full dataset | 4 | Raw features | 2,000 | 0.1074 |
+| Full dataset | 6 | Raw features | 2,000 | 0.0971 |
+| 500-image experiment | 4 | Raw features | 500 (evenly spaced) | 0.0824 |
+| L2 normalization | 4 | L2-normalized | 2,000 | 0.1028 |
+| Position debias | 4 | Per-position mean subtracted | 2,000 | 0.0758 |
+| Position debias | 3 | Per-position mean subtracted | 2,000 | **0.1086** ✓ best |
 
-The score of **0.1074** for raw features at k=4 was the best achieved across all preprocessing experiments, further confirming that k=4 is the optimal value.
+The score of **0.1086** from the k=3 position debias experiment is "the best." But, visual inspection proves that the clustering of the debias script is not nearly as efficient as that of the non-preprocessed script; hence, silhouette score may not be the best metric for evaluating pseudo-label quality.
 
+#### Effect of Training Set Size (k=4)
 
-### 4.3 Analysis of 1+ Algorithm/Model
+Training on the full 31,707-image dataset improves silhouette score by **23%** over a 500-image subsample (0.0824 → 0.1074), demonstrating that more training data produces better-defined clusters for this dataset. But, as previously discussed, this does not necessarily prove to be useful for the future.
+
+### 4.3 Analysis/ Potential Improvements for Unsupervised Learning Pipeline
+The pipeline successfully recoevered four semantically meaningful terrain categories without manual annotation; but, the clusters are difficult to actually define and we may benefit from the implementation of manual annotations. Nonetheless, the fact that we are able to define any clusters at all and that our optimal k value (k=4) aligns with that of other literature is a good sign. 
+
+Visually, it appears that the clusters may represent the sky (pink), sandy ground (red), rocky surfaces (cyan), and darker regions (blue). This appears to be consistent across all segmentation masks generated. It is important to note that the segmentation masks appear to be TOO similar. We believe that these similarities are causes by the amount of features extracted by the 31,000 image data set. These photos are relatively similar and adding more to the unsupervise clustering pipeline makes it more difficult to distinguish between them.
+
+To try to achieve better clustering results, we tested two additional preprocessing strategies agaisnt the raw baseline. L2 normalization produced essentially the exact same results likely because the features are already well scaled. Debiasing provided even worse results. We intend to explore more methods of improving our unsupervised clustering pipeline so that we have sufficient data to feed to our supervised learning pipeline.
+
+For now, the pseudo-label pipeline is complete: 31,707 images have pixel-level cluster assignments stored as a 24 GB memmap array (`pixel_labels_k4.npy`), ready for use as pseudo-ground-truth in supervised training.
 ### 4.4 Next Steps
 Moving forward, our group will build upon the foundational code and results from this midpoint checkpoint create an improved DINO-based feature encoder which will produce even better clustering. We will then use the clusterings to create a full set of semantic masks for the BASEPROD dataset. Once this is in place we will train a semantic segmentation model similar to DeepLabV3 using the previously created masks as pseudo-labels for the earthbased imagery in BASEPROD. Once the model has been trained on these pseudo masks we will test (ie. simulate a mission to Mars) by observing our model’s performance on the AI4Mars dataset.
 
