@@ -57,7 +57,7 @@ Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 
 ### Determining Optimal k
 Before running clustering on the entire data set, silhoutte score and inertia analysis was conduction for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
 
-![Optimal k analysis — silhouette score and elbow curve](results/other_results/optimal_k/ourOPTIMALK.png)
+![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
 
 Notably, k=4 independently recovers the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. This alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
 
@@ -75,9 +75,9 @@ We also ran **k=6** as an over-clustering experiment following the COMUS paper m
 
 The following grids show 20 representative images evenly spaced across all 31,707 images, paired with their 64×64 cluster label maps. Each color corresponds to one terrain cluster.
 
-![k=4 segmentation grid — images 0–4](results/64x64/clustering_k4/k-means_001.png)
+![k=4 segmentation grid — images 0–4](Results/64x64/clustering_k4/k-means_001.png)
 
-![k=4 segmentation grid — images 5–9](results/64x64/clustering_k4/k-means_002.png)
+![k=4 segmentation grid — images 5–9](Results/64x64/clustering_k4/k-means_002.png)
 
 | Color | Cluster | Terrain Type |
 |-------|---------|--------------|
@@ -88,7 +88,7 @@ The following grids show 20 representative images evenly spaced across all 31,70
 
 #### Segmentation Grids (k=6, Over-clustering)
 
-![k=6 segmentation grid — images 0–4](results/64x64/clustering_k6/k-means_001.png)
+![k=6 segmentation grid — images 0–4](Results/64x64/clustering_k6/k-means_001.png)
 
 With k=6 the model creates labels that are messy and seem insignificant upon visual interpretation.
 
@@ -96,9 +96,9 @@ With k=6 the model creates labels that are messy and seem insignificant upon vis
 
 The upsampled masks are overlaid directly on the original images to confirm spatial alignment.
 
-![Pixel-level overlay — original, label map, and blended overlay](results/pixel_vis_k4/pixel_labels_001.png)
+![Pixel-level overlay — original, label map, and blended overlay](Results/pixel_vis_k4/pixel_labels_001.png)
 
-![Pixel-level overlay — images 5–9](results/pixel_vis_k4/pixel_labels_002.png)
+![Pixel-level overlay — images 5–9](Results/pixel_vis_k4/pixel_labels_002.png)
 
 #### t-SNE Projections
 
@@ -106,7 +106,7 @@ t-SNE projections of 3,000 patch features colored by cluster assignment confirm 
 
 | k=4 | k=6 |
 |-----|-----|
-| ![t-SNE k=4](results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](results/64x64/clustering_k6/tsne_kmeans.png) |
+| ![t-SNE k=4](Results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](Results/64x64/clustering_k6/tsne_kmeans.png) |
 
 ### 4.2 Quantitative Metrics
 
