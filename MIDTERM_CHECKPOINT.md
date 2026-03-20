@@ -51,23 +51,23 @@ In the future, we may explore a new variety of image argumentations which may in
 ### 3.3 Unsupervised Learning
 Using the pretrained DINOv2 model to obtain patch-level features, we applied unsupervised clustering in attempt to group visually similar patches into semantic terrian categories without manual annotation.
 
-## Feature Extraction
+#### Feature Extraction
 Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 ViT-s/14** backbone at **896x896 resolution** to produce a **64x64** patch grid per image. Each patch is a 384-dimensional feature vector with shape (31,707 x 4,096 x 384). The feature vectors were stored as a memory-mapped numpy array within PACE.
 
-## Determining Optimal k
+#### Determining Optimal k
 Before running clustering on the entire data set, silhoutte score and inertia analysis was conduction for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
 
 ![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
 
 Notably, k=4 independently recovers the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. This alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
 
-## KMeans Clustering with faiss GPU
+#### KMeans Clustering with faiss GPU
 
 We used **faiss GPU KMeans** to facilitate fast clustering within PACE. For this process, KMans is trained on a 2,000-image subsample and used to assign cluster labels to the 31,707 images in sequential chunks. We also initially tried using MiniBatchKMeans (CPU heavy) and this proved to be extremely inefficient.
 
 We also ran **k=6** as an over-clustering experiment following the COMUS paper methodology [[10](https://arxiv.org/abs/2207.05027)], which can reveal finer terrain sub-types before merging.
 
-#### Script Variants
+##### Script Variants
 
 Two separate clustering scripts were developed to cleanly isolate the effect of spatial debiasing:
 
