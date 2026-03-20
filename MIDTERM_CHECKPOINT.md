@@ -59,7 +59,7 @@ Before running clustering on the entire data set, silhoutte score and inertia an
 
 ![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
 
-Notably, k=4 somewhat represents the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. Upon initial review, this alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
+Notably, k=4 resembles the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. Upon initial review, this alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
 
 #### KMeans Clustering with faiss GPU
 
