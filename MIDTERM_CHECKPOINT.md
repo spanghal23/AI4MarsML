@@ -137,7 +137,7 @@ The score of **0.1086** from the k=3 position debias experiment is "the best." B
 
 #### Effect of Training Set Size (k=4)
 
-Training on the full 31,707-image dataset improves silhouette score by **23%** over a 500-image subsample (0.0824 → 0.1074), demonstrating that more training data produces better-defined clusters for this dataset. But, as previously discussed, this does not necessarily prove to be useful for the future.
+Training on the full 31,707-image dataset improved silhouette score by **23%** over a 500-image subsample (0.0824 → 0.1074), demonstrating that more training data produces better-defined clusters for this dataset. But, as previously discussed, this does not necessarily prove to be useful for the future.
 
 ### 4.3 Analysis/ Potential Improvements for Unsupervised Learning Pipeline
 The pipeline successfully recoevered four semantically meaningful terrain categories without manual annotation; but, the clusters are difficult to actually define and we may benefit from the implementation of manual annotations. Nonetheless, the fact that we are able to define any clusters at all and that our optimal k value (k=4) aligns with that of other literature is a good sign. 
