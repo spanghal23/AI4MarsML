@@ -49,11 +49,80 @@ In the future, we may explore a new variety of image argumentations which may in
 
 
 ### 3.3 Unsupervised
+Using the pretrained DINOv2 model to obtain patch-level features, we applied unsupervised clustering in attempt to group visually similar patches into semantic terrian categories without manual annotation.
 
+### Feature Extraction
+Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 ViT-s/14** backbone at **896x896 resolution** to produce a **64x64** patch grid per image. Each patch is a 384-dimensional feature vector with shape (31,707 x 4,096 x 384). The feature vectors were stored as a memory-mapped numpy array within PACE.
+
+### Determining Optimal k
+Before running clustering on the entire data set, silhoutte score and inertia analysis was conduction for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
+
+![Optimal k analysis — silhouette score and elbow curve](results/other_results/optimal_k/ourOPTIMALK.png)
+
+Notably, k=4 independently recovers the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. This alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
+
+#### KMeans Clustering with faiss GPU
+
+We used **faiss GPU KMeans** to facilitate fast clustering within PACE. For this process, KMans is trained on a 2,000-image subsample and used to assign cluster labels to the 31,707 images in sequential chunks. We also initially tried using MiniBatchKMeans (CPU heavy) and this proved to be extremely inefficient.
+
+We also ran **k=6** as an over-clustering experiment following the COMUS paper methodology [[10](https://arxiv.org/abs/2207.05027)], which can reveal finer terrain sub-types before merging.
 
 ## 4. Results and Discussion
+
 ### 4.1 Visualizations
+
+#### Segmentation Grids (k=4, Full Dataset)
+
+The following grids show 20 representative images evenly spaced across all 31,707 images, paired with their 64×64 cluster label maps. Each color corresponds to one terrain cluster.
+
+![k=4 segmentation grid — images 0–4](results/64x64/clustering_k4/k-means_001.png)
+
+![k=4 segmentation grid — images 5–9](results/64x64/clustering_k4/k-means_002.png)
+
+| Color | Cluster | Terrain Type |
+|-------|---------|--------------|
+| Blue  | 0 | Dark regions / shadows |
+| Red   | 1 | Sandy flat ground |
+| Pink  | 2 | Sky / bright background |
+| Cyan  | 3 | Rocky / textured surfaces |
+
+#### Segmentation Grids (k=6, Over-clustering)
+
+![k=6 segmentation grid — images 0–4](results/64x64/clustering_k6/k-means_001.png)
+
+With k=6 the model creates labels that are messy and seem insignificant upon visual interpretation.
+
+#### Pixel-Level Overlay
+
+The upsampled masks are overlaid directly on the original images to confirm spatial alignment.
+
+![Pixel-level overlay — original, label map, and blended overlay](results/pixel_vis_k4/pixel_labels_001.png)
+
+![Pixel-level overlay — images 5–9](results/pixel_vis_k4/pixel_labels_002.png)
+
+#### t-SNE Projections
+
+t-SNE projections of 3,000 patch features colored by cluster assignment confirm that the clusters occupy well-separated regions of the feature space.
+
+| k=4 | k=6 |
+|-----|-----|
+| ![t-SNE k=4](results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](results/64x64/clustering_k6/tsne_kmeans.png) |
+
 ### 4.2 Quantitative Metrics
+
+#### Silhouette Score — Full Experiment Comparison
+
+| Run | k | Preprocessing | Training Images | Silhouette Score |
+|-----|---|---------------|-----------------|-----------------|
+| Full dataset (v1) | 4 | Raw features | 2,000 | **0.1074** ✓ best |
+| Full dataset (v2) | 6 | Raw features | 2,000 | 0.0971 |
+| 500-image ablation | 4 | Raw features | 500 (evenly spaced) | 0.0824 |
+| L2 normalization (v2) | 4 | L2-normalized | 2,000 | 0.1028 |
+| Position debias (v3) | 4 | Per-position mean subtracted | 2,000 | 0.0758 |
+
+The score of **0.1074** for raw features at k=4 was the best achieved across all preprocessing experiments, further confirming that k=4 is the optimal value.
+
+
 ### 4.3 Analysis of 1+ Algorithm/Model
 ### 4.4 Next Steps
 Moving forward, our group will build upon the foundational code and results from this midpoint checkpoint create an improved DINO-based feature encoder which will produce even better clustering. We will then use the clusterings to create a full set of semantic masks for the BASEPROD dataset. Once this is in place we will train a semantic segmentation model similar to DeepLabV3 using the previously created masks as pseudo-labels for the earthbased imagery in BASEPROD. Once the model has been trained on these pseudo masks we will test (ie. simulate a mission to Mars) by observing our model’s performance on the AI4Mars dataset.
