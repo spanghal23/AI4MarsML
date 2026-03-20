@@ -52,14 +52,14 @@ In the future, we may explore a new variety of image argumentations which may in
 Using the pretrained DINOv2 model to obtain patch-level features, we applied unsupervised clustering in attempt to group visually similar patches into semantic terrian categories without manual annotation.
 
 #### Feature Extraction
-Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 ViT-s/14** backbone at **896x896 resolution** to produce a **64x64** patch grid per image. Each patch is a 384-dimensional feature vector with shape (31,707 x 4,096 x 384). The feature vectors were stored as a memory-mapped numpy array within PACE.
+Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 ViT-s/14** backbone at **896x896 resolution** to produce a **64x64** patch grid per image **`extract_all.py`**. Each patch is a 384-dimensional feature vector with shape (31,707 x 4,096 x 384). The feature vectors were stored as a memory-mapped numpy array within PACE.
 
 #### Determining Optimal k
 Before running clustering on the entire data set, silhoutte score and inertia analysis was conduction for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
 
 ![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
 
-Notably, k=4 independently recovers the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. This alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
+Notably, k=4 somewhat represents the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. Upon initial review, this alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis proves that though there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
 
 #### KMeans Clustering with faiss GPU
 
