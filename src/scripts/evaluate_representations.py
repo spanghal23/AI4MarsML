@@ -19,7 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.scripts.Encoder import Encoder
 from src.scripts.data_preprocess import BaseProdDataset
-from src.self_supervised.common import (
+from src.scripts.common import (
     build_extract_transform,
     choose_device,
     ensure_dir,

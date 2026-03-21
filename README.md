@@ -14,7 +14,10 @@ Semantic segmentation of Martian terrain using unsupervised learning on Earth-an
 ## Setup
 
 ```bash
-pip install -r requirements.txt
+conda env create -f environment.yml
+conda activate cs7641-proj
+# Later - as needed to sync environment updates 
+conda env update -f environment.yml --prune
 ```
 
 ## Pipeline
@@ -29,41 +32,32 @@ pip install -r requirements.txt
 ## Directory & File Structure
 
 ```
-/data/                              : All datasets (Earth and Mars imagery)
-/data/earth/baseprod/images/        : BASEPROD Earth-analog RGB images (Realsense D435i)
-/data/earth/baseprod/metadata/      : BASEPROD camera metadata and timestamps
-/data/earth/rugd/images/            : RUGD outdoor terrain images (supplementary)
-/data/earth/rugd/labels/            : RUGD ground truth segmentation labels
-/data/mars/ai4mars/images/          : AI4Mars rover images (test set — not for training)
-/data/mars/ai4mars/labels/          : AI4Mars crowd-sourced segmentation labels
-/data/mars/ai4mars/expert_labels/   : AI4Mars high-quality expert labels (~1K images)
-/data/mars/s5mars/images/           : S5Mars semi-supervised dataset images (optional)
-/data/mars/s5mars/labels/           : S5Mars segmentation labels
+/environment.yaml                               : Conda environment definition (with dependencies)
+/notebooks/                                     : Jupyter notebooks for exploration and experiments
+/notebooks/Clustering.ipynb                     : K-Means and Spectral Clustering Analysis
+/notebooks/Encoder.ipynb                        : Data pre-processing
+/LocalSubset/                                   : Folder containing sample images to test data pre-processing
+/Results/                                       : Output metrics/plots
+/Results/64x64/clustering_k3_debias/            : Results of debiased k=3 clustering
+/Results/64x64/clustering_k4/                   : Results of k=4 clustering
+/Results/64x64/clustering_k4_debias/            : Results of debiased k=4 clustering
+/Results/64x64/clustering_k6/                   : Results of k=6 clustering
+/Results/64x64/<folder>/k-means_001.png         : Images 0-4 with clustering results
+/Results/64x64/<folder>/k-means_002.png         : Images 5-9 with clustering results
+/Results/64x64/<folder>/k-means_003.png         : Images 10-14 with clustering results
+/Results/64x64/<folder>/k-means_004.png         : Images 15-19 with clustering results
+/Results/64x64/<folder>/tsne_kmeans.png         : t-SNE visualization of clustering results
+/Results/<others>/                              : Miscellaneous testing results preserved for context
+/src/scripts/                                   : All source code 
+/src/scripts/clustering_comparison.py           : Comparison of K-Means vs Spectral Clustering
+/src/scripts/clustering_faissKMEANS.py          : Faiss GPU KMeans on raw DINOv2 patch features
+/src/scripts/clustering_faissKMEANS_debias.py   : Faiss GPU KMeans with per-position mean subtraction
+/src/scripts/data_preprocess.py                 : Data pre-processing scripts
+/src/scripts/Encoder.py                         : Early DINOv2 student-teacher encoder
+/src/scripts/evaluate_representations.py        : Compare pretrained vs adapted DINOv2 encoder features
+/src/scripts/extract_all.py                     : Run DINOv2 patch-token extraction on BASEPROD dataset
+/src/scripts/improved_training.py               : Improved DINOv2 training pipeline
+/src/scripts/train_dino_improved.py             : Entrypoint for improved_training.py
+/src/scripts/trainer.py                         : Early training loop for DINOv2 encoder
 
-/src/                               : All source code
-/src/data/dataset.py                : PyTorch Dataset classes for BASEPROD and AI4Mars
-/src/data/preprocessing.py          : Image resizing, normalization, augmentation pipeline
-/src/features/dino_extract.py       : DINO ViT feature extraction (CLS token + dense patches)
-/src/features/simclr_train.py       : SimCLR self-supervised training loop (comparison)
-/src/clustering/spectral.py         : Spectral clustering with uncertainty filtering
-/src/clustering/kmeans.py           : K-Means baseline clustering
-/src/clustering/pseudo_labels.py    : Pixel-level pseudo-mask generation from clusters
-/src/models/deeplabv3.py            : DeepLabV3+ training and inference
-/src/models/unet.py                 : U-Net training and inference
-/src/models/self_training.py        : Iterative teacher-student self-training loop
-/src/evaluation/metrics.py          : mIoU, per-class IoU, pixel accuracy, Silhouette, ARI
-/src/evaluation/visualization.py    : t-SNE, PCA, confusion matrices, prediction overlays
-/src/evaluation/domain_gap.py       : Earth vs Mars feature distribution comparison
-/src/utils/config.py                : Config loader and project path definitions
-
-/configs/default.yaml               : All hyperparameters (clustering, training, evaluation)
-/notebooks/                         : Jupyter notebooks for exploration and experiments
-/notebooks/Clustering.ipynb         : K-Means and Spectral Clustering Analysis
-/notebooks/Encoder.ipynb            : Data pre-processing
-/Results/                           : Output metrics, plots, and tables
-
-/environment.yaml                   : Conda environment definition (with dependencies)
 ```
-
-See `PROJECT_CONTEXT.md` for full project details, methodology, and current objectives.
-See `MIDTERM_REQUIREMENTS.md` for the midterm checkpoint deliverables we're working toward.
