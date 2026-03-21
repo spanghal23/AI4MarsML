@@ -40,12 +40,14 @@ conda env update -f environment.yml --prune
 /Results/                                       : Output metrics/plots
 /Results/64x64/clustering_k3_debias/            : Results of debiased k=3 clustering
 /Results/64x64/clustering_k4/                   : Results of k=4 clustering
+/Results/64x64/clustering_k4_500/               : Results of k=4 clustering, trained on only 500 images 
 /Results/64x64/clustering_k4_debias/            : Results of debiased k=4 clustering
 /Results/64x64/clustering_k6/                   : Results of k=6 clustering
 /Results/64x64/<folder>/k-means_001.png         : Images 0-4 with clustering results
 /Results/64x64/<folder>/k-means_002.png         : Images 5-9 with clustering results
 /Results/64x64/<folder>/k-means_003.png         : Images 10-14 with clustering results
 /Results/64x64/<folder>/k-means_004.png         : Images 15-19 with clustering results
+/Results/64x64/<folder>/pseudo_masks.png        : Pseudo-mask visualization 
 /Results/64x64/<folder>/tsne_kmeans.png         : t-SNE visualization of clustering results
 /Results/<others>/                              : Miscellaneous testing results preserved for context
 /src/scripts/                                   : All source code 
