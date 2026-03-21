@@ -58,21 +58,11 @@ pip install -r requirements.txt
 
 /configs/default.yaml               : All hyperparameters (clustering, training, evaluation)
 /notebooks/                         : Jupyter notebooks for exploration and experiments
-/checkpoints/                       : Saved model weights (.pt/.pth files)
-/results/                           : Output metrics, plots, and tables
+/notebooks/Clustering.ipynb         : K-Means and Spectral Clustering Analysis
+/notebooks/Encoder.ipynb            : Data pre-processing
+/Results/                           : Output metrics, plots, and tables
 
-/docs/                              : Project documentation
-/docs/proposal_slides.pdf           : Original project proposal presentation
-/docs/proposal_guidelines.pdf       : CS 7641 proposal rubric and requirements
-/docs/midterm_checkpoint_guidelines.pdf : CS 7641 midterm checkpoint rubric and requirements
-/docs/comus_paper.pdf               : Zadaianchuk et al. COMUS paper (methodological reference)
-/docs/Mars_Segmentation_Project_Roadmap.md          : Full step-by-step project roadmap
-/docs/COMUS_Summary_and_Updated_Methodology.md      : COMUS paper summary + updated methodology
-/docs/meeting_notes/                : Team meeting notes and task breakdowns
-
-/PROJECT_CONTEXT.md                 : Complete project context (start here)
-/MIDTERM_REQUIREMENTS.md            : Midterm checkpoint deliverables and priority order
-/requirements.txt                   : Python dependencies
+/environment.yaml                   : Conda environment definition (with dependencies)
 ```
 
 See `PROJECT_CONTEXT.md` for full project details, methodology, and current objectives.

@@ -3,7 +3,7 @@
 **CS 7641 - Machine Learning | Group 6 | Spring 2026**
 
 ---
-[Midterm Checkpoint](MIDTERM_CHECKPOINT.md)
+[Midterm Checkpoint](midterm_checkpoint.md)
 
 ---
 
