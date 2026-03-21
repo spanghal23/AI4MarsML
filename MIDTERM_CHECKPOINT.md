@@ -1,4 +1,4 @@
-# Semantic segmentation model for Mars rover navigation (Midterm Checkpoint)
+# Semantic Segmentation Model for Mars Rover Navigation (Midterm Checkpoint)
 
 **CS 7641 - Machine Learning | Group 6 | Spring 2026**
 
@@ -7,7 +7,7 @@
 ## 1. Introduction / Background
 
 
-### 1.1 Literature review
+### 1.1 Literature Review
 Operating a planetary rover is a challenging task, but is vital to our understanding of our solar system. Given the astronomical distance between Earth and celestial bodies, real-time communication and control become impractical; thus, autonomy is key for any successful rover mission. As such, robust computer vision algorithms are critical for navigation during these missions. 
 With that said, even our most advanced rovers have relied purely on classical CV techniques to assess the traversability of their terrain. While these systems are powerful, they lack semantic information which may help the rover avoid hazardous driving conditions [[1](https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9523149)].
 A lack of semantic understanding led to two of the Spirit rover’s wheels becoming embedded in fine sand [[2](https://ntrs.nasa.gov/citations/20160001767)], ultimately stranding it. The punctures in Curiosity’s wheels are also evidence that a better semantic understanding of its environment would be beneficial [[3](https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=9843634)]. Thus, deep-learning-based models that can leverage semantic segmentation to generate traversability maps of the environment will make a significant difference for future planetary rovers.
