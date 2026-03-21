@@ -52,6 +52,7 @@ conda env update -f environment.yml --prune
 /src/scripts/clustering_comparison.py           : Comparison of K-Means vs Spectral Clustering
 /src/scripts/clustering_faissKMEANS.py          : Faiss GPU KMeans on raw DINOv2 patch features
 /src/scripts/clustering_faissKMEANS_debias.py   : Faiss GPU KMeans with per-position mean subtraction
+/src/scripts/common.py                          : Helper functions used by improved_training.py
 /src/scripts/data_preprocess.py                 : Data pre-processing scripts
 /src/scripts/Encoder.py                         : Early DINOv2 student-teacher encoder
 /src/scripts/evaluate_representations.py        : Compare pretrained vs adapted DINOv2 encoder features
