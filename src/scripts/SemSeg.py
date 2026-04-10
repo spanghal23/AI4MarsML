@@ -125,6 +125,11 @@ class DeepLab(nn.Module):
         #     if isinstance(module, torch.nn.BatchNorm2d):
         #         module.eval()
 
+        # Setup for saving the best model based on validation mIoU and training loss
+        os.makedirs(save_dir, exist_ok=True)
+        best_val_miou = 0.0 
+        best_train_loss = float('inf')
+
 
         #Is this necessary since we are only leaving the classifier layer to train?
         if optimizer is None:
@@ -137,6 +142,7 @@ class DeepLab(nn.Module):
             print('Epoch %d' % (epoch+1))
             print('\nTraining...')
             running_loss = 0.0
+            train_miou = 0.0
             num_steps = 0
 
             #Explicitly set the model into training mode
@@ -167,11 +173,58 @@ class DeepLab(nn.Module):
 
 
                 running_loss += loss.item()
+                train_miou += calculate_iou(logits, labels, num_classes=4)
                 num_steps += 1
 
             avg_loss = running_loss / max(num_steps, 1)
+            avg_train_miou = train_miou / max(num_steps, 1)
             epoch_losses.append(avg_loss)
             print(f"Epoch {epoch + 1} loss: {avg_loss:.6f}")
+            print(f"Epoch {epoch + 1} mIoU: {avg_train_miou:.4f}")
+
+
+            # Data Validation and model checkpointing based on validation mIoU (if val_dataloader provided) or training loss (if no val_dataloader)
+            if val_dataloader is not None:
+                print('\nValidating...')
+                self.eval() 
+                val_loss = 0.0
+                val_miou = 0.0
+                val_steps = 0
+                
+                with torch.no_grad(): 
+                    for val_batch in tqdm(val_dataloader):
+                        val_images = val_batch.to(device)
+                        val_labels = val_batch.to(device)
+
+                        val_logits, val_aux_logits = self(val_images)
+                        v_loss = self.loss(val_logits, None, val_labels, aux_wt=0.0)
+                        
+                        val_loss += v_loss.item()
+                        val_miou += calculate_iou(val_logits, val_labels, num_classes=4)
+                        val_steps += 1
+
+                avg_val_loss = val_loss / max(val_steps, 1)
+                avg_val_miou = val_miou / max(val_steps, 1)
+                
+                print(f"Validation Loss: {avg_val_loss:.6f}")
+                print(f"Validation mIoU: {avg_val_miou:.4f}")
+
+                torch.save(self.state_dict(), os.path.join(save_dir, "latest_model.pth"))
+                
+                if avg_val_miou > best_val_miou:
+                    best_val_miou = avg_val_miou
+                    torch.save(self.state_dict(), os.path.join(save_dir, "best_model.pth"))
+                    print(f"--> Validation mIoU improved! Saved new best model to {save_dir}/best_model.pth")
+                else:
+                    print(f"--> Validation mIoU did not improve. (Best was {best_val_miou:.4f})")
+
+            else:
+                torch.save(self.state_dict(), os.path.join(save_dir, "latest_model.pth"))
+                
+                if avg_loss < best_train_loss:
+                    best_train_loss = avg_loss
+                    torch.save(self.state_dict(), os.path.join(save_dir, "best_model.pth"))
+                    print(f"--> Training Loss improved! Saved new best model to {save_dir}/best_model.pth")
 
         return self, epoch_losses
 
