@@ -41,7 +41,13 @@ CLASS_COLORS = [
     [0.9, 0.85, 0.5],  # sand — yellow
     [0.5, 0.3, 0.1],   # soil — dark brown
 ]
+MASK_OVERLAY_COLORS = {
+    "rover_mask": [1.0, 0.0, 0.0],   # red
+    "range_mask": [1.0, 0.41, 0.71],  # pink
+}
 IGNORE_INDEX = 255
+IGNORE_LABEL_NAME = "unlabeled_ignored"
+IGNORE_COLOR = [0.05, 0.05, 0.05]
 
 # AI4Mars label value -> our model class id
 AI4MARS_TO_OURS = {
@@ -65,8 +71,18 @@ def colorize_mask(mask, num_classes=4):
     rgb = np.zeros((h, w, 3), dtype=np.float32)
     for c in range(num_classes):
         rgb[mask == c] = CLASS_COLORS[c]
-    rgb[mask == IGNORE_INDEX] = [0.05, 0.05, 0.05]
+    rgb[mask == IGNORE_INDEX] = IGNORE_COLOR
     return rgb
+
+
+def apply_gt_mask_overlays(gt_rgb, rover_mask=None, range_mask=None):
+    """Overlay special ignored regions on top of GT visualization."""
+    out = gt_rgb.copy()
+    if range_mask is not None:
+        out[range_mask] = MASK_OVERLAY_COLORS["range_mask"]
+    if rover_mask is not None:
+        out[rover_mask] = MASK_OVERLAY_COLORS["rover_mask"]
+    return out
 
 
 def grayscale_to_rgb(pil_img):
@@ -74,6 +90,21 @@ def grayscale_to_rgb(pil_img):
     if pil_img.mode != "RGB":
         return pil_img.convert("RGB")
     return pil_img
+
+
+def decode_binary_mask(mask_struct, image_size):
+    """Decode parquet image struct to boolean mask resized to eval size."""
+    if mask_struct is None:
+        return None
+    if isinstance(mask_struct, dict):
+        mask_bytes = mask_struct.get("bytes")
+    else:
+        mask_bytes = mask_struct.as_py().get("bytes")
+    if not mask_bytes:
+        return None
+    mask_pil = Image.open(io.BytesIO(mask_bytes)).convert("L")
+    mask_resized = mask_pil.resize((image_size, image_size), Image.NEAREST)
+    return np.array(mask_resized) > 0
 
 
 def main():
@@ -87,6 +118,10 @@ def main():
                         help="How many image-prediction grids to save")
     parser.add_argument("--limit", type=int, default=None,
                         help="Cap number of evaluation images for testing")
+    parser.add_argument("--ignore_rover_mask", action=argparse.BooleanOptionalAction,
+                        default=True, help="Ignore rover mask pixels during evaluation")
+    parser.add_argument("--ignore_range_mask", action=argparse.BooleanOptionalAction,
+                        default=False, help="Ignore range mask pixels during evaluation")
     args = parser.parse_args()
 
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
@@ -123,8 +158,16 @@ def main():
     confusion = np.zeros((args.num_classes, args.num_classes), dtype=np.int64)
     total_pixels_evaluated = 0
     total_pixels_ignored = 0
+    rover_pixels_ignored = 0
+    range_pixels_ignored = 0
 
     pf = pq.ParquetFile(args.parquet_path)
+    available_cols = set(pf.schema_arrow.names)
+    columns = ["image", "label_mask"]
+    if "rover_mask" in available_cols:
+        columns.append("rover_mask")
+    if "range_mask" in available_cols:
+        columns.append("range_mask")
     n_total = pf.metadata.num_rows
     n_eval = min(n_total, args.limit) if args.limit else n_total
     print(f"Evaluating {n_eval} of {n_total} test images")
@@ -132,13 +175,15 @@ def main():
     visualization_indices = set(np.linspace(0, n_eval - 1, args.num_visualize,
                                              dtype=int).tolist())
     saved_visuals = []
+    use_rover_overlay = args.ignore_rover_mask and "rover_mask" in available_cols
+    use_range_overlay = args.ignore_range_mask and "range_mask" in available_cols
 
     rows_seen = 0
     with torch.no_grad():
         for rg in range(pf.metadata.num_row_groups):
             if rows_seen >= n_eval:
                 break
-            table = pf.read_row_group(rg, columns=["image", "label_mask"])
+            table = pf.read_row_group(rg, columns=columns)
             for i in range(len(table)):
                 if rows_seen >= n_eval:
                     break
@@ -154,6 +199,20 @@ def main():
                 mask_resized = mask_pil.resize(
                     (args.image_size, args.image_size), Image.NEAREST)
                 gt = remap_ai4mars_mask(np.array(mask_resized))
+                rover_ignore = None
+                range_ignore = None
+
+                # Exclude rover/range regions from evaluation by forcing IGNORE_INDEX.
+                if args.ignore_rover_mask and "rover_mask" in table.column_names:
+                    rover_ignore = decode_binary_mask(table["rover_mask"][i], args.image_size)
+                    if rover_ignore is not None:
+                        rover_pixels_ignored += int(rover_ignore.sum())
+                        gt[rover_ignore] = IGNORE_INDEX
+                if args.ignore_range_mask and "range_mask" in table.column_names:
+                    range_ignore = decode_binary_mask(table["range_mask"][i], args.image_size)
+                    if range_ignore is not None:
+                        range_pixels_ignored += int(range_ignore.sum())
+                        gt[range_ignore] = IGNORE_INDEX
 
                 # model prediction
                 img_tensor = transform(img_pil).unsqueeze(0).to(device)
@@ -176,7 +235,7 @@ def main():
                 if rows_seen in visualization_indices and len(saved_visuals) < args.num_visualize:
                     img_display = np.array(
                         img_pil.resize((args.image_size, args.image_size))) / 255.0
-                    saved_visuals.append((img_display, gt, pred, rows_seen))
+                    saved_visuals.append((img_display, gt, pred, rows_seen, rover_ignore, range_ignore))
 
                 rows_seen += 1
                 if rows_seen % 25 == 0:
@@ -185,6 +244,10 @@ def main():
     # compute metrics
     print(f"\nEvaluated {total_pixels_evaluated:,} valid pixels "
           f"({total_pixels_ignored:,} ignored as 255)")
+    if args.ignore_rover_mask:
+        print(f"Rover-mask ignored pixels: {rover_pixels_ignored:,}")
+    if args.ignore_range_mask:
+        print(f"Range-mask ignored pixels: {range_pixels_ignored:,}")
 
     print("\nConfusion matrix (rows=GT, cols=Pred):")
     header = " " * 12 + " ".join(f"{n:>10s}" for n in CLASS_NAMES[:args.num_classes])
@@ -222,8 +285,12 @@ def main():
         "parquet": args.parquet_path,
         "n_images": rows_seen,
         "image_size": args.image_size,
+        "ignore_rover_mask": args.ignore_rover_mask,
+        "ignore_range_mask": args.ignore_range_mask,
         "pixels_evaluated": int(total_pixels_evaluated),
         "pixels_ignored": int(total_pixels_ignored),
+        "rover_pixels_ignored": int(rover_pixels_ignored),
+        "range_pixels_ignored": int(range_pixels_ignored),
         "per_class_iou": iou_per_class,
         "mIoU": miou,
         "pixel_accuracy": pixel_acc,
@@ -262,22 +329,45 @@ def main():
         n_pages = (len(saved_visuals) + per_page - 1) // per_page
         legend_patches = [mpatches.Patch(color=CLASS_COLORS[c], label=CLASS_NAMES[c])
                           for c in range(args.num_classes)]
+        if total_pixels_ignored > 0:
+            legend_patches.append(
+                mpatches.Patch(color=IGNORE_COLOR, label=IGNORE_LABEL_NAME)
+            )
+        if use_rover_overlay:
+            legend_patches.append(
+                mpatches.Patch(color=MASK_OVERLAY_COLORS["rover_mask"], label="rover_mask")
+            )
+        if use_range_overlay:
+            legend_patches.append(
+                mpatches.Patch(color=MASK_OVERLAY_COLORS["range_mask"], label="range_mask")
+            )
         for page in range(n_pages):
             chunk = saved_visuals[page * per_page:(page + 1) * per_page]
             n = len(chunk)
             fig, axes = plt.subplots(n, 3, figsize=(14, 3.5 * n))
             if n == 1:
                 axes = axes[np.newaxis, :]
-            for i, (img, gt, pred, idx) in enumerate(chunk):
+            for i, (img, gt, pred, idx, rover_mask, range_mask) in enumerate(chunk):
                 axes[i, 0].imshow(img)
                 axes[i, 0].set_title(f"AI4Mars #{idx}", fontsize=8)
                 axes[i, 0].axis("off")
 
-                axes[i, 1].imshow(colorize_mask(gt, args.num_classes))
+                gt_vis = colorize_mask(gt, args.num_classes)
+                if use_rover_overlay or use_range_overlay:
+                    gt_vis = apply_gt_mask_overlays(
+                        gt_vis,
+                        rover_mask if use_rover_overlay else None,
+                        range_mask if use_range_overlay else None,
+                    )
+                axes[i, 1].imshow(gt_vis)
                 axes[i, 1].set_title("Ground Truth (AI4Mars)")
                 axes[i, 1].axis("off")
 
-                axes[i, 2].imshow(colorize_mask(pred, args.num_classes))
+                # Prediction display excludes ignored GT regions (rover/range/unlabeled)
+                # so visualization matches the metric computation domain.
+                pred_vis = pred.copy()
+                pred_vis[gt == IGNORE_INDEX] = IGNORE_INDEX
+                axes[i, 2].imshow(colorize_mask(pred_vis, args.num_classes))
                 axes[i, 2].set_title("DeepLabV3 Prediction")
                 axes[i, 2].axis("off")
 
@@ -287,7 +377,7 @@ def main():
                 axes[0, 2].set_title("DeepLabV3 Prediction", fontweight="bold")
 
             fig.legend(handles=legend_patches, loc="lower center",
-                       ncol=args.num_classes, fontsize=10)
+                       ncol=len(legend_patches), fontsize=10)
             plt.tight_layout()
             plt.subplots_adjust(bottom=0.04)
             out_path = Path(args.output_dir) / f"ai4mars_predictions_{page+1:03d}.png"
