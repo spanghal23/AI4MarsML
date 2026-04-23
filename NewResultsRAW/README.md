@@ -2,7 +2,7 @@
 
 This folder tells the chronological story of how we arrived at our final segmentation pipeline. The work moves through three phases: a purely unsupervised clustering approach, a transition to manual annotations via Roboflow, and finally a DeepLabV3+ trained on classifier-generated pseudo masks.
 
-> **Folder layout convention:** Each phase has a `summary/` directory with the headline figures (training curves, confusion matrices, PDF write-ups) and a `visuals/` directory containing the bulk prediction grids. Inside `visuals/`, each major experiment is stored both as a `.zip` archive (full set of images, downloadable) and as a `highlights/` folder with 2-3 representative PNGs that GitHub renders inline.
+> **Folder layout convention:** Each phase has a `summary/` directory with the headline figures (training curves, confusion matrices, PDF write-ups) and a `visuals/` directory containing the full prediction grids. All PNGs are unzipped so they render inline on GitHub — click into any experiment folder to browse every image.
 
 ---
 
