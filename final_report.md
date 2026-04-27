@@ -53,11 +53,11 @@
 
 ## 7. Contribution Table 
 
-| Name     | Midterm Contributions                                                                                                                                                                                                                                                                                                                            |
-|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Harrison | Earth DataSet acquisition, Data Preprocessing (`data_preprocess.py`), Self-Supervised Dino V2 retraining architecture (`Encoder.py` and `trainer.py`), Methods section (self-supervised and data pre-processing), Next steps section.                                                                                                            | 
-| Trisha   | Self-Supervised Dino V2 retraining, planning, implementation, and fine-tuning on PACE, Analysis of Supervised Methods section                                                                                                                                                                                                                    |
-| Noah     | Built architecture to facilitate feature extraction of all BASEPROD images on PACE (`extract_all.py`). Ran silhouette score and elbow curve analysis for k=2-10 across the full set of features. Implemented faiss GPU K-Means to accelerate full dataset labeling and generation of pseudo-masks, t-SNE visualizations, and segmentation grids. |
-| Steven   | Restructured data preprocessing code (`data_preprocess.py`), built small-scale validation of feature extraction workflow (`notebooks/Encoder.ipynb`), report preparation/proofing                                                                                                                                                                |
-| Sameer   | Mars DataSet Data discovery, built data loading architecture for GPU workflow and assisted with portions of preprocessing for unsupervised portion, PACE usage research                                                                                                                                                                          |
+| Name     | Contributions |
+|----------|---------------|
+| Harrison |               | 
+| Trisha   |               |
+| Noah     |               |
+| Steven   |               |
+| Sameer   |               |
 
