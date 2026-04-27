@@ -1,0 +1,1 @@
+Predictions using our v6 model using combined `bedrock`+`big_rock` and `sand`+`soil` categories, and image masks applied.

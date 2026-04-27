@@ -1,0 +1,1 @@
+Predictions using our v6 model. No combined categories, but image masks applied.
