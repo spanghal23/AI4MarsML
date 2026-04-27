@@ -1,0 +1,58 @@
+{
+  "checkpoint": "models/best_model_v4.pth",
+  "parquet": "/Users/stevenbaker/Datasets/AI4MARS/data/test_min2-00000-of-00001.parquet",
+  "n_images": 322,
+  "image_size": 512,
+  "ignore_rover_mask": true,
+  "ignore_range_mask": true,
+  "pixels_evaluated": 40857217,
+  "pixels_ignored": 43553151,
+  "rover_pixels_ignored": 17662102,
+  "range_pixels_ignored": 9639424,
+  "channel_map": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "per_class_iou": {
+    "bedrock": 0.29349654537344083,
+    "big_rock": 0.00809217487461444,
+    "sand": 0.2092699109189281,
+    "soil": 0.4181206266593775
+  },
+  "mIoU": 0.23224481445659023,
+  "pixel_accuracy": 0.47528268995903467,
+  "confusion_matrix": [
+    [
+      5164271,
+      718423,
+      1181505,
+      4116897
+    ],
+    [
+      15332,
+      11533,
+      3257,
+      2261
+    ],
+    [
+      4573982,
+      495021,
+      3858902,
+      654944
+    ],
+    [
+      1825269,
+      179377,
+      7672221,
+      10384022
+    ]
+  ],
+  "class_names": [
+    "bedrock",
+    "big_rock",
+    "sand",
+    "soil"
+  ]
+}
