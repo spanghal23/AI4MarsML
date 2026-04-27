@@ -18,7 +18,6 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import torchvision.transforms.v2 as transforms
-from PIL import Image
 from tqdm import tqdm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]

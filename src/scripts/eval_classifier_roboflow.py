@@ -11,7 +11,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 import torchvision.transforms.v2 as transforms
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches

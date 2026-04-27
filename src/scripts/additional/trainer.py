@@ -5,7 +5,7 @@ from tqdm import tqdm
 import sys
 from pathlib import Path
 sys.path.append(str(Path().resolve().parents[0]))
-from src.scripts import Encoder as E
+from src.scripts.additional import Encoder as E
 
 
 def train(epochs, dataloader, optimizer=None, numLayers=9, mom=0.9995, device=None, lr=1e-4):

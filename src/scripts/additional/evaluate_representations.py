@@ -17,9 +17,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.append(str(PROJECT_ROOT))
 
-from src.scripts.Encoder import Encoder
+from src.scripts.additional.Encoder import Encoder
 from src.scripts.data_preprocess import BaseProdDataset
-from src.scripts.common import (
+from src.scripts.additional.common import (
     build_extract_transform,
     choose_device,
     ensure_dir,

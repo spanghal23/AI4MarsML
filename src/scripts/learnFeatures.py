@@ -33,13 +33,13 @@ class Classifier(nn.Module):
         self.dinobackbone.eval()
 
         # Initialize the classifier head
-        self.classifier = nn.Linear(indim, outdim) #<-- Let's actually try a linear classifer first to avoid overfitting
-        # self.classifier = nn.Sequential(
-        #     nn.Linear(indim, hidden1),
-        #     nn.ReLU(),
-        #     nn.Dropout(p=0.3),
-        #     nn.Linear(hidden1, outdim)
-        # )
+        # self.classifier = nn.Linear(indim, outdim) #<-- Let's actually try a linear classifer first to avoid overfitting
+        self.classifier = nn.Sequential(
+            nn.Linear(indim, hidden1),
+            nn.ReLU(),
+            nn.Dropout(p=0.3),
+            nn.Linear(hidden1, outdim)
+        )
 
 
     def forward(self, processedImg):

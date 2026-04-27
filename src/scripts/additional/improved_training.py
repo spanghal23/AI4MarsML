@@ -14,7 +14,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 from tqdm.auto import tqdm
 
-from src.scripts.cached_data import CachedDINOMultiCropDataset, dino_multicrop_collate
+from src.scripts.additional.cached_data import CachedDINOMultiCropDataset, dino_multicrop_collate
 
 from .common import choose_device, ensure_dir, resolve_parquet_paths, save_json, seed_everything
 

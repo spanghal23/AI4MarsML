@@ -43,13 +43,13 @@ def count_rows(parquet_files):
     return sum(pq.ParquetFile(f).metadata.num_rows for f in parquet_files)
 
 
-def iter_shard(parquet_path, limit=None):
+def iter_shard(parquet_path, image_col="color", limit=None):
     """Yield PIL images from one parquet shard, up to limit."""
     pf = pq.ParquetFile(parquet_path)
     yielded = 0
     for rg in range(pf.metadata.num_row_groups):
-        table = pf.read_row_group(rg, columns=["color"])
-        for row in table["color"]:
+        table = pf.read_row_group(rg, columns=[image_col])
+        for row in table[image_col]:
             yield load_image(row.as_py())
             yielded += 1
             if limit is not None and yielded >= limit:
@@ -72,6 +72,8 @@ def main():
     parser.add_argument("--res", type=int, default=448,
                         help="Input resolution (must be divisible by 14). Default: 448 (32x32 patches). "
                              "Use 784 for 56x56 patches.")
+    parser.add_argument("--image_col", type=str, default="color",
+                        help="Parquet column to extract (color, depth, thermal_rgb)")
     parser.add_argument("--limit", type=int, default=None,
                         help="Cap total images (for testing)")
     args = parser.parse_args()
@@ -91,7 +93,7 @@ def main():
     ])
 
     if args.output is None:
-        args.output = str(PROJECT_ROOT / "artifacts" / "features" / f"patch_features_{args.res}.npy")
+        args.output = str(PROJECT_ROOT / "artifacts" / "features" / f"patch_features_{args.image_col}_{args.res}.npy")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Device: {device}")
@@ -132,7 +134,7 @@ def main():
         for shard in parquet_files:
             if remaining <= 0:
                 break
-            for img in iter_shard(shard):
+            for img in iter_shard(shard, image_col=args.image_col):
                 batch.append(img)
                 remaining -= 1
                 if len(batch) == args.batch_size or remaining == 0:

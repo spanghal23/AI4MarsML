@@ -18,7 +18,7 @@ import torch
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(PROJECT_ROOT))
-from src.scripts.data_preprocess import BaseProdDataset, get_parquet_files, load_image, mean, std
+from src.scripts.data_preprocess import BaseProdDataset, get_parquet_files
 
 DISPLAY_TRANSFORM = transforms.Compose([
     transforms.ToImage(),
