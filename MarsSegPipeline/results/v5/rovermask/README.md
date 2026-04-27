@@ -1,0 +1,1 @@
+Predictions using our v5 model. No combined categories, only a mask of the space occupied by rover.
