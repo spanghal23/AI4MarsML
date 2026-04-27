@@ -16,6 +16,7 @@
 import argparse
 import io
 import sys
+import json
 from pathlib import Path
 
 import numpy as np
@@ -77,11 +78,13 @@ def remap_ai4mars_mask(mask_arr):
     return out
 
 
-def colorize_mask(mask, num_classes=4):
+def colorize_mask(mask, num_classes=4, colors=None):
+    if colors is None:
+        colors = CLASS_COLORS
     h, w = mask.shape
     rgb = np.zeros((h, w, 3), dtype=np.float32)
     for c in range(num_classes):
-        rgb[mask == c] = CLASS_COLORS[c % len(CLASS_COLORS)]
+        rgb[mask == c] = colors[c % len(colors)]
     rgb[mask == IGNORE_INDEX] = IGNORE_COLOR
     return rgb
 
@@ -214,12 +217,7 @@ def parse_channel_map(spec, eval_num_classes, model_num_classes):
 
 
 def build_eval_groups(group_specs, eval_class_names):
-    """Build class groups from repeated --combine_groups flags.
-
-    Returns:
-        group_names: list[str]
-        class_to_group: np.ndarray of shape (num_classes,)
-    """
+    """Build class groups from repeated --combine_groups flags."""
     num_classes = len(eval_class_names)
     if not group_specs:
         return None, None
@@ -291,52 +289,59 @@ def remap_mask_to_groups(mask, class_to_group, ignore_index):
     return out
 
 
+def save_confusion_matrix_plot(cm, names, label, miou_val, pixel_acc_val, output_path):
+    """Helper to save a cleanly formatted confusion matrix plot."""
+    fig, ax = plt.subplots(figsize=(7, 6))
+    cm_norm = cm.astype(float) / cm.sum(axis=1, keepdims=True).clip(min=1)
+    im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
+    
+    ax.set_xticks(range(len(names)))
+    ax.set_yticks(range(len(names)))
+    ax.set_xticklabels(names, rotation=45, ha="right")
+    ax.set_yticklabels(names)
+    ax.set_xlabel("Predicted")
+    ax.set_ylabel(f"Ground Truth ({label})")
+    ax.set_title(f"{label} — mIoU={miou_val:.4f}, PixelAcc={pixel_acc_val:.4f}")
+    
+    for i in range(len(names)):
+        for j in range(len(names)):
+            color = "white" if cm_norm[i, j] > 0.5 else "black"
+            ax.text(j, i, f"{cm_norm[i, j]:.2f}",
+                    ha="center", va="center", color=color, fontsize=10)
+            
+    plt.colorbar(im, ax=ax)
+    plt.tight_layout()
+    plt.savefig(output_path, dpi=150, bbox_inches="tight")
+    plt.close()
+
+
+def print_confusion_matrix(cm, names, label):
+    """Helper to print the confusion matrix to the console."""
+    print(f"\nConfusion matrix (rows=GT, cols=Pred) [{label}]:")
+    header = " " * 12 + " ".join(f"{n:>10s}" for n in names)
+    print(header)
+    for i in range(len(names)):
+        row = " ".join(f"{cm[i, j]:>10,d}" for j in range(len(names)))
+        print(f"  {names[i]:>9s} {row}")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--checkpoint",
-        required=True,
-        help="Path to checkpoint (torchvision v5/v6 or SMP v4)",
-    )
-    parser.add_argument("--parquet_path", required=True, help="AI4Mars test parquet shard")
+    parser.add_argument("--checkpoint", required=True)
+    parser.add_argument("--parquet_path", required=True)
     parser.add_argument("--output_dir", required=True)
     parser.add_argument("--image_size", type=int, default=512)
     parser.add_argument("--num_classes", type=int, default=4)
-    parser.add_argument("--num_visualize", type=int, default=20,
-                        help="How many image-prediction grids to save")
-    parser.add_argument("--limit", type=int, default=None,
-                        help="Cap number of evaluation images for testing")
-    parser.add_argument(
-        "--combine_groups",
-        action="append",
-        default=None,
-        help=(
-            "Combine classes for alternate grouped metrics. "
-            "Pass multiple times, e.g. --combine_groups sand,soil --combine_groups bedrock,big_rock"
-        ),
-    )
-    parser.add_argument(
-        "--channel_map",
-        type=str,
-        default=None,
-        help=(
-            "Comma-separated output channel indices to map into eval classes. "
-            "Example for 5-channel v4 -> 4 eval classes: --channel_map 1,2,3,4"
-        ),
-    )
-    parser.add_argument("--ignore_rover_mask", action=argparse.BooleanOptionalAction,
-                        default=True, help="Ignore rover mask pixels during evaluation")
-    parser.add_argument("--ignore_range_mask", action=argparse.BooleanOptionalAction,
-                        default=False, help="Ignore range mask pixels during evaluation")
+    parser.add_argument("--num_visualize", type=int, default=20)
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--combine_groups", action="append", default=None)
+    parser.add_argument("--channel_map", type=str, default=None)
+    parser.add_argument("--ignore_rover_mask", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--ignore_range_mask", action=argparse.BooleanOptionalAction, default=False)
     args = parser.parse_args()
 
     Path(args.output_dir).mkdir(parents=True, exist_ok=True)
-    if torch.cuda.is_available():
-        device = "cuda"
-    elif torch.backends.mps.is_available():
-        device = "mps"
-    else:
-        device = "cpu"
+    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     print(f"Device: {device}")
 
     model, ckpt_family, model_num_classes = build_and_load_model(
@@ -344,13 +349,8 @@ def main():
     )
     eval_class_names = get_eval_class_names(args.num_classes)
     group_names, class_to_group = build_eval_groups(args.combine_groups, eval_class_names)
-    print(f"Loaded checkpoint: {args.checkpoint}")
-    print(f"Detected checkpoint family: {ckpt_family}")
-    print(f"Model output classes: {model_num_classes} | Eval classes: {args.num_classes}")
+    
     channel_indices = parse_channel_map(args.channel_map, args.num_classes, model_num_classes)
-    if args.channel_map is None and model_num_classes > args.num_classes:
-        print(f"Note: using first {args.num_classes} output channels for evaluation.")
-    print(f"Using output channel map: {channel_indices}")
     channel_indices_t = torch.tensor(channel_indices, dtype=torch.long, device=device)
 
     transform = transforms.Compose([
@@ -360,7 +360,6 @@ def main():
         transforms.Normalize(mean=MEAN, std=STD),
     ])
 
-    # global confusion matrix (rows = ground truth, cols = pred)
     confusion = np.zeros((args.num_classes, args.num_classes), dtype=np.int64)
     total_pixels_evaluated = 0
     total_pixels_ignored = 0
@@ -370,45 +369,29 @@ def main():
     pf = pq.ParquetFile(args.parquet_path)
     available_cols = set(pf.schema_arrow.names)
     columns = ["image", "label_mask"]
-    if "rover_mask" in available_cols:
-        columns.append("rover_mask")
-    if "range_mask" in available_cols:
-        columns.append("range_mask")
+    if "rover_mask" in available_cols: columns.append("rover_mask")
+    if "range_mask" in available_cols: columns.append("range_mask")
+    
     n_total = pf.metadata.num_rows
     n_eval = min(n_total, args.limit) if args.limit else n_total
-    print(f"Evaluating {n_eval} of {n_total} test images")
-
-    visualization_indices = set(np.linspace(0, n_eval - 1, args.num_visualize,
-                                             dtype=int).tolist())
+    visualization_indices = set(np.linspace(0, n_eval - 1, args.num_visualize, dtype=int).tolist())
     saved_visuals = []
-    use_rover_overlay = args.ignore_rover_mask and "rover_mask" in available_cols
-    use_range_overlay = args.ignore_range_mask and "range_mask" in available_cols
 
     rows_seen = 0
     with torch.no_grad():
         for rg in range(pf.metadata.num_row_groups):
-            if rows_seen >= n_eval:
-                break
+            if rows_seen >= n_eval: break
             table = pf.read_row_group(rg, columns=columns)
             for i in range(len(table)):
-                if rows_seen >= n_eval:
-                    break
+                if rows_seen >= n_eval: break
 
-                img_bytes = table["image"][i].as_py()["bytes"]
-                mask_bytes = table["label_mask"][i].as_py()["bytes"]
+                img_pil = grayscale_to_rgb(Image.open(io.BytesIO(table["image"][i].as_py()["bytes"])))
+                mask_pil = Image.open(io.BytesIO(table["label_mask"][i].as_py()["bytes"]))
 
-                img_pil = Image.open(io.BytesIO(img_bytes))
-                img_pil = grayscale_to_rgb(img_pil)
-                mask_pil = Image.open(io.BytesIO(mask_bytes))
-
-                # ground truth mask: resize to model output size, remap classes
-                mask_resized = mask_pil.resize(
-                    (args.image_size, args.image_size), Image.NEAREST)
+                mask_resized = mask_pil.resize((args.image_size, args.image_size), Image.NEAREST)
                 gt = remap_ai4mars_mask(np.array(mask_resized))
-                rover_ignore = None
-                range_ignore = None
+                rover_ignore = range_ignore = None
 
-                # Exclude rover/range regions from evaluation by forcing IGNORE_INDEX.
                 if args.ignore_rover_mask and "rover_mask" in table.column_names:
                     rover_ignore = decode_binary_mask(table["rover_mask"][i], args.image_size)
                     if rover_ignore is not None:
@@ -420,246 +403,86 @@ def main():
                         range_pixels_ignored += int(range_ignore.sum())
                         gt[range_ignore] = IGNORE_INDEX
 
-                # model prediction
                 img_tensor = transform(img_pil).unsqueeze(0).to(device)
                 out = model(img_tensor)
-                logits = out["out"] if isinstance(out, dict) else out
-                logits = logits.index_select(dim=1, index=channel_indices_t)
+                logits = (out["out"] if isinstance(out, dict) else out).index_select(dim=1, index=channel_indices_t)
                 pred = logits.argmax(dim=1).squeeze().cpu().numpy().astype(np.uint8)
 
-                # update confusion matrix (skip 255)
                 valid = gt != IGNORE_INDEX
-                gt_v = gt[valid]
-                pr_v = pred[valid]
-                # vectorized confusion update
-                idx = gt_v.astype(np.int64) * args.num_classes + pr_v.astype(np.int64)
-                bc = np.bincount(idx, minlength=args.num_classes ** 2)
-                confusion += bc.reshape(args.num_classes, args.num_classes)
+                idx = gt[valid].astype(np.int64) * args.num_classes + pred[valid].astype(np.int64)
+                confusion += np.bincount(idx, minlength=args.num_classes ** 2).reshape(args.num_classes, args.num_classes)
 
                 total_pixels_evaluated += valid.sum()
                 total_pixels_ignored += (~valid).sum()
 
-                if rows_seen in visualization_indices and len(saved_visuals) < args.num_visualize:
-                    img_display = np.array(
-                        img_pil.resize((args.image_size, args.image_size))) / 255.0
+                if rows_seen in visualization_indices:
+                    img_display = np.array(img_pil.resize((args.image_size, args.image_size))) / 255.0
                     saved_visuals.append((img_display, gt, pred, rows_seen, rover_ignore, range_ignore))
 
                 rows_seen += 1
-                if rows_seen % 25 == 0:
-                    print(f"  {rows_seen}/{n_eval}", flush=True)
+                if rows_seen % 25 == 0: print(f"  {rows_seen}/{n_eval}")
 
-    # compute metrics
-    print(f"\nEvaluated {total_pixels_evaluated:,} valid pixels "
-          f"({total_pixels_ignored:,} ignored as 255)")
-    if args.ignore_rover_mask:
-        print(f"Rover-mask ignored pixels: {rover_pixels_ignored:,}")
-    if args.ignore_range_mask:
-        print(f"Range-mask ignored pixels: {range_pixels_ignored:,}")
-
-    # per-class IoU
-    print("\nPer-class IoU:")
-    for c in range(args.num_classes):
-        tp = confusion[c, c]
-        fp = confusion[:, c].sum() - tp
-        fn = confusion[c, :].sum() - tp
-        denom = tp + fp + fn
-        if denom > 0:
-            iou = tp / denom
-            print(f"  {eval_class_names[c]:10s}: IoU={iou:.4f}  "
-                  f"(TP={tp:,}  FP={fp:,}  FN={fn:,})")
-        else:
-            print(f"  {eval_class_names[c]:10s}: no GT pixels")
-
+    # Standard metrics
     iou_per_class, miou, pixel_acc = compute_iou_metrics(confusion, eval_class_names)
-    print(f"  {'mIoU':10s}: {miou:.4f}")
-    print(f"  {'PixelAcc':10s}: {pixel_acc:.4f}")
-
-    grouped_summary = None
-    grouped_confusion = None
-    display_class_names = eval_class_names
-    display_class_colors = [CLASS_COLORS[c % len(CLASS_COLORS)] for c in range(args.num_classes)]
-    display_num_classes = args.num_classes
-    gt_title = "Ground Truth (AI4Mars)"
-    pred_title = "DeepLabV3 Prediction"
+    
+    # Setup for Display (Grouped vs Standard)
     if group_names is not None:
         n_groups = len(group_names)
         grouped_confusion = np.zeros((n_groups, n_groups), dtype=np.int64)
         for gt_idx in range(args.num_classes):
-            gt_group = class_to_group[gt_idx]
             for pr_idx in range(args.num_classes):
-                pr_group = class_to_group[pr_idx]
-                grouped_confusion[gt_group, pr_group] += confusion[gt_idx, pr_idx]
+                grouped_confusion[class_to_group[gt_idx], class_to_group[pr_idx]] += confusion[gt_idx, pr_idx]
 
-        grouped_iou, grouped_miou, grouped_pixel_acc = compute_iou_metrics(
-            grouped_confusion, group_names
-        )
-        grouped_summary = {
-            "group_names": group_names,
-            "per_group_iou": grouped_iou,
-            "mIoU": grouped_miou,
-            "pixel_accuracy": grouped_pixel_acc,
-            "confusion_matrix": grouped_confusion.tolist(),
-        }
+        g_iou, g_miou, g_pacc = compute_iou_metrics(grouped_confusion, group_names)
+        
+        # Display Grouped
+        print_confusion_matrix(grouped_confusion, group_names, "AI4Mars Grouped")
+        save_confusion_matrix_plot(grouped_confusion, group_names, "AI4Mars Grouped", g_miou, g_pacc, Path(args.output_dir) / "ai4mars_confusion_matrix.png")
+        
+        display_names, display_nums, gt_title = group_names, n_groups, "Ground Truth (Grouped)"
+        # Color mapping for groups
+        display_colors = []
+        for g_idx in range(n_groups):
+            members = np.where(class_to_group == g_idx)[0]
+            m_colors = np.array([CLASS_COLORS[m % len(CLASS_COLORS)] for m in members], dtype=np.float32)
+            display_colors.append(m_colors.mean(axis=0).tolist())
+    else:
+        # Display Standard
+        print_confusion_matrix(confusion, eval_class_names, "AI4Mars Baseline")
+        save_confusion_matrix_plot(confusion, eval_class_names, "AI4Mars Baseline", miou, pixel_acc, Path(args.output_dir) / "ai4mars_confusion_matrix.png")
+        display_names, display_nums, display_colors, gt_title = eval_class_names, args.num_classes, CLASS_COLORS, "Ground Truth (AI4Mars)"
 
-        print("\nGrouped Evaluation:")
-        print(f"  Groups: {group_names}")
-        for name in group_names:
-            if name in grouped_iou:
-                print(f"  {name:20s}: IoU={grouped_iou[name]:.4f}")
-            else:
-                print(f"  {name:20s}: no GT pixels")
-        print(f"  {'group_mIoU':20s}: {grouped_miou:.4f}")
-        print(f"  {'group_PixelAcc':20s}: {grouped_pixel_acc:.4f}")
-
-        # Use grouped labels/colors in preview pages to match grouped evaluation mode.
-        display_class_names = group_names
-        display_num_classes = n_groups
-        display_class_colors = []
-        for group_idx in range(n_groups):
-            members = np.where(class_to_group == group_idx)[0]
-            if len(members) == 0:
-                display_class_colors.append(CLASS_COLORS[group_idx % len(CLASS_COLORS)])
-                continue
-            member_colors = np.array([CLASS_COLORS[m % len(CLASS_COLORS)] for m in members], dtype=np.float32)
-            display_class_colors.append(member_colors.mean(axis=0).tolist())
-        gt_title = "Ground Truth (Grouped)"
-        pred_title = "DeepLabV3 Prediction (Grouped)"
-
-    shown_confusion = confusion
-    shown_names = eval_class_names
-    shown_label = "AI4Mars"
-    if grouped_confusion is not None:
-        shown_confusion = grouped_confusion
-        shown_names = group_names
-        shown_label = "AI4Mars Grouped"
-
-    print(f"\nConfusion matrix (rows=GT, cols=Pred) [{shown_label}]:")
-    header = " " * 12 + " ".join(f"{n:>10s}" for n in shown_names)
-    print(header)
-    for i in range(len(shown_names)):
-        row = " ".join(f"{shown_confusion[i, j]:>10,d}" for j in range(len(shown_names)))
-        print(f"  {shown_names[i]:>9s} {row}")
-
-    # save metrics
-    import json
-    summary = {
-        "checkpoint": args.checkpoint,
-        "parquet": args.parquet_path,
-        "n_images": rows_seen,
-        "image_size": args.image_size,
-        "ignore_rover_mask": args.ignore_rover_mask,
-        "ignore_range_mask": args.ignore_range_mask,
-        "pixels_evaluated": int(total_pixels_evaluated),
-        "pixels_ignored": int(total_pixels_ignored),
-        "rover_pixels_ignored": int(rover_pixels_ignored),
-        "range_pixels_ignored": int(range_pixels_ignored),
-        "channel_map": channel_indices,
-        "combine_groups": args.combine_groups,
-        "per_class_iou": iou_per_class,
-        "mIoU": miou,
-        "pixel_accuracy": pixel_acc,
-        "confusion_matrix": confusion.tolist(),
-        "class_names": eval_class_names,
-    }
-    if grouped_summary is not None:
-        summary["grouped_evaluation"] = grouped_summary
+    # Final summary export
+    summary = {"miou": miou, "pixel_accuracy": pixel_acc, "confusion": confusion.tolist()}
+    if group_names: summary["grouped"] = {"miou": g_miou, "pixel_acc": g_pacc, "confusion": grouped_confusion.tolist()}
     with open(Path(args.output_dir) / "ai4mars_eval_summary.json", "w") as f:
         json.dump(summary, f, indent=2)
-    print(f"\nSaved summary to {args.output_dir}/ai4mars_eval_summary.json")
 
-    # confusion matrix plot
-    fig, ax = plt.subplots(figsize=(7, 6))
-    cm_norm = shown_confusion.astype(float) / shown_confusion.sum(axis=1, keepdims=True).clip(min=1)
-    im = ax.imshow(cm_norm, cmap="Blues", vmin=0, vmax=1)
-    ax.set_xticks(range(len(shown_names)))
-    ax.set_yticks(range(len(shown_names)))
-    ax.set_xticklabels(shown_names, rotation=45, ha="right")
-    ax.set_yticklabels(shown_names)
-    ax.set_xlabel("Predicted")
-    ax.set_ylabel(f"Ground Truth ({shown_label})")
-    title_miou = grouped_summary["mIoU"] if grouped_summary is not None else miou
-    title_pixel_acc = grouped_summary["pixel_accuracy"] if grouped_summary is not None else pixel_acc
-    ax.set_title(f"{shown_label} — mIoU={title_miou:.4f}, PixelAcc={title_pixel_acc:.4f}")
-    for i in range(len(shown_names)):
-        for j in range(len(shown_names)):
-            color = "white" if cm_norm[i, j] > 0.5 else "black"
-            ax.text(j, i, f"{cm_norm[i, j]:.2f}",
-                    ha="center", va="center", color=color, fontsize=10)
-    plt.colorbar(im, ax=ax)
-    plt.tight_layout()
-    plt.savefig(Path(args.output_dir) / "ai4mars_confusion_matrix.png",
-                dpi=150, bbox_inches="tight")
-    plt.close()
-
-    # sample predictions grid
+    # Visualization grids
     if saved_visuals:
-        per_page = 5
-        n_pages = (len(saved_visuals) + per_page - 1) // per_page
-        legend_patches = [mpatches.Patch(color=display_class_colors[c],
-                         label=display_class_names[c])
-                          for c in range(display_num_classes)]
-        if total_pixels_ignored > 0:
-            legend_patches.append(
-                mpatches.Patch(color=IGNORE_COLOR, label=IGNORE_LABEL_NAME)
-            )
-        if use_rover_overlay:
-            legend_patches.append(
-                mpatches.Patch(color=MASK_OVERLAY_COLORS["rover_mask"], label="rover_mask")
-            )
-        if use_range_overlay:
-            legend_patches.append(
-                mpatches.Patch(color=MASK_OVERLAY_COLORS["range_mask"], label="range_mask")
-            )
-        for page in range(n_pages):
-            chunk = saved_visuals[page * per_page:(page + 1) * per_page]
-            n = len(chunk)
-            fig, axes = plt.subplots(n, 3, figsize=(14, 3.5 * n))
-            if n == 1:
-                axes = axes[np.newaxis, :]
-            for i, (img, gt, pred, idx, rover_mask, range_mask) in enumerate(chunk):
-                axes[i, 0].imshow(img)
-                axes[i, 0].set_title(f"AI4Mars #{idx}", fontsize=8)
-                axes[i, 0].axis("off")
-
-                gt_display = gt
-                pred_display = pred
-                if class_to_group is not None:
-                    gt_display = remap_mask_to_groups(gt, class_to_group, IGNORE_INDEX)
-                    pred_display = remap_mask_to_groups(pred, class_to_group, IGNORE_INDEX)
-
-                gt_vis = colorize_mask(gt_display, display_num_classes)
-                if use_rover_overlay or use_range_overlay:
-                    gt_vis = apply_gt_mask_overlays(
-                        gt_vis,
-                        rover_mask if use_rover_overlay else None,
-                        range_mask if use_range_overlay else None,
-                    )
-                axes[i, 1].imshow(gt_vis)
-                axes[i, 1].set_title(gt_title)
-                axes[i, 1].axis("off")
-
-                # Prediction display excludes ignored GT regions (rover/range/unlabeled)
-                # so visualization matches the metric computation domain.
-                pred_vis = pred_display.copy()
-                pred_vis[gt == IGNORE_INDEX] = IGNORE_INDEX
-                axes[i, 2].imshow(colorize_mask(pred_vis, display_num_classes))
-                axes[i, 2].set_title(pred_title)
-                axes[i, 2].axis("off")
-
-            if page == 0:
-                axes[0, 0].set_title("Mars Image", fontweight="bold")
-                axes[0, 1].set_title(gt_title, fontweight="bold")
-                axes[0, 2].set_title(pred_title, fontweight="bold")
-
-            fig.legend(handles=legend_patches, loc="lower center",
-                       ncol=len(legend_patches), fontsize=10)
-            plt.tight_layout()
-            plt.subplots_adjust(bottom=0.04)
-            out_path = Path(args.output_dir) / f"ai4mars_predictions_{page+1:03d}.png"
-            plt.savefig(out_path, dpi=120, bbox_inches="tight")
+        legend_patches = [mpatches.Patch(color=display_colors[c], label=display_names[c]) for c in range(display_nums)]
+        for page in range((len(saved_visuals) + 4) // 5):
+            chunk = saved_visuals[page * 5 : (page + 1) * 5]
+            fig, axes = plt.subplots(len(chunk), 3, figsize=(14, 3.5 * len(chunk)))
+            if len(chunk) == 1: axes = axes[np.newaxis, :]
+            for i, (img, gt, pred, idx, rv, rg) in enumerate(chunk):
+                axes[i, 0].imshow(img); axes[i, 0].axis("off")
+                
+                gt_d = remap_mask_to_groups(gt, class_to_group, IGNORE_INDEX) if class_to_group is not None else gt
+                pr_d = remap_mask_to_groups(pred, class_to_group, IGNORE_INDEX) if class_to_group is not None else pred
+                
+                # Pass the updated display_colors in here!
+                gt_vis = apply_gt_mask_overlays(colorize_mask(gt_d, display_nums, display_colors), rv, rg)
+                axes[i, 1].imshow(gt_vis); axes[i, 1].axis("off")
+                
+                pr_v = pr_d.copy(); pr_v[gt == IGNORE_INDEX] = IGNORE_INDEX
+                
+                # And here as well!
+                axes[i, 2].imshow(colorize_mask(pr_v, display_nums, display_colors)); axes[i, 2].axis("off")
+                
+            fig.legend(handles=legend_patches, loc="lower center", ncol=len(legend_patches))
+            plt.savefig(Path(args.output_dir) / f"ai4mars_predictions_{page+1:03d}.png", dpi=120, bbox_inches="tight")
             plt.close()
-        print(f"Saved {n_pages} prediction grid pages")
-
 
 if __name__ == "__main__":
     main()
