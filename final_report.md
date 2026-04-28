@@ -163,7 +163,31 @@ Visually, it appears that the clusters may represent the sky (pink), sandy groun
 To try to achieve better clustering results, we tested two additional preprocessing strategies against the raw baseline. L2 normalization produced essentially the exact same results, likely because the features were already well-scaled. Debiasing provided even worse results. 
 
 ### 4.4. Manual Annotation of Training Dataset
-[ADD CONTENT HERE!]
+To attach real terrain semantics to the DINOv2 features, we decided to hand-label a subset of BASEPROD images and train a lightweight classifier head on the result. The annotation was completed using Roboflow, where team members drew polygon masks to visually identify and label four terrain classes corresponding to bedrock, big_rock, sand, and soil. We did various trials using different annotation counts. We began with only 55 manual annotations and later scaled up to 134. The annotations were then exported in COCO formated and converted into per-pixel class-ID PNG masks at 224x224 using `src/scripts/coco_to_masks.py`. Regarding the classifier head, this served as a small MLP placed on top of the frozen DINOv2 backbone defined in `src/scripts/learnFeatures.py`:
+
+```
+DINO features (384-dim, frozen) -> Linear(384, 64) -> ReLU -> Dropout(0.3) -> Linear(64, 5)
+```
+Five output channels: 0 = background, 1 = bedrock, 2 = big_rock, 3 = sand, 4 = soil. We trained the head with `src/scripts/train_classifier_roboflow.py` and iterated on the loss configuration:
+
+| Run | Annotations | Loss / sampler | Val mIoU (excl. bg) |
+|-----|---|---|---|
+| v1 | 55 | plain cross-entropy | 0.13 (collapsed onto bedrock/soil only) |
+| v2 | 55 | focal loss + WeightedRandomSampler + `ignore_index=0` | 0.23 |
+| v3 | 134 | v2 settings | 0.35 (soil-skewed annotations biased the model) |
+| **v4** | 134 | focal loss with auto-balanced alpha from pixel frequencies | 0.30 (lower headline number, visibly better class balance) |
+
+Considering parameter changes detailed in the table above, we decided to go with v4. We then ran v4 across all 31,707 BASEPROD images with `src/scripts/predict_classifier.py`. This produced two arrays in `classifier_pseudo_masks_v4/`:
+
+- `all_labels.npy`: shape `(31707, 16, 16)`, uint8. Class IDs (0 = background, 1-4 = terrain classes).
+- `all_confidence.npy`: shape `(31707, 16, 16)`, float16. The softmax max per patch.
+
+Though the 16x16 pseudo-masks appear redundant, they are spatiallty structured so that a full segmentation model can record pixel-level coherence using these images. The mentioned arrays served as the supervision signal to feed every DeepLabV3 training run we report throughout the report.
+
+**Sample v4 classifier prediction** (input image | hand-drawn ground truth | v4 classifier prediction):
+
+![v4 classifier prediction example](MarsSegPipeline/classifier_results/v4_classifier_eval/predictions_001.png)
+
 
 ### 4.5. Analysis of Semantic Segmentation Models
 
