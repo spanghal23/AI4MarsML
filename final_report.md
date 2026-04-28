@@ -191,7 +191,9 @@ _Sample AI4MARS confusion matrix & predictions:_
 
 #### v5 Model (DeepLab V3, torchvision structure)
 
-Due to an issue in how we mapped label classes in this new script, the model fails to predict bedrock.
+This model was trained with a newer, more advanced script which uses a two-phase training strategy, differential learning rates, and a confidence filter. However, this script uses a DeepLabV3 training head instead of a DeepLabV3+ head. 
+
+Due to an issue in how we mapped label classes in this new script and configured parameters, the model ignored our first pseudo-label (for bedrock) and thus fails to predict bedrock.
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
@@ -199,6 +201,17 @@ _Sample AI4MARS confusion matrix & predictions:_
   <img src="MarsSegPipeline/results/v5/original/ai4mars_eval_test_min1/ai4mars_predictions_001.png" alt="v4 model, predictions 1" style="max-width: 45%; height:auto">
 </div>
 
+#### v6 and v7 Models
+These models suffered from the same label mismatch issue as the v5 model, in which bedrock was not predicted at all. For each of these models we had attempted increasing the class weights for bedrock which did not resolve the misclassification.
+
+#### v8 Model
+We trained v8 following our discovery that the issue in our v5-v7 models was due to incorrect handling of the pseudo label classes in our revised script. This showed better prediction quality in its confusion matrices than our prior models.
+
+_Sample AI4MARS confusion matrix & predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v8 model, confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v8 model, predictions 1" style="max-width: 45%; height:auto">
+</div>
 
 ## 5. References
 
