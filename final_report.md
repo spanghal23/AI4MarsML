@@ -121,11 +121,11 @@ This approach required us to replace the native classifier layer on the DINOv2 w
 
 ## 7. Contribution Table 
 
-| Name     | Contributions |
-|----------|---------------|
-| Harrison |               | 
-| Trisha   |               |
-| Noah     |               |
-| Steven   |               |
-| Sameer   |               |
+| Name     | Contributions                                                                                                                                                             |
+|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Harrison |                                                                                                                                                                           | 
+| Trisha   |                                                                                                                                                                           |
+| Noah     | Built pipeline for training mlp classifier on manual annotations, used trained classifier to produce pseudo masks to be used for DeepLabV3+ training on Baseprod dataset. |
+| Steven   | Final presentation development, model training analysis & prediction pipelines, report preparation                                                                        |
+| Sameer   | Data loader and checkpointing implementations for semantic segmentation training pipeline                                                                                 |
 
