@@ -77,7 +77,10 @@ Two separate clustering scripts were developed to cleanly isolate the effect of 
 ### 3.4 Weakly Supervised learning
 The analysis in the Midterm checkpoint revealed the apperant limitations in the unsupervised clustering approach detailed in Section 3.3. While we were able to effectively extract features and consistently cluster them, our results showed that the clusters did not adequately capture the semantic catagories we required. As such we moved to a weakly supervised approach.
 
+In order to "force" our model to output pseudo-labels with the desired categories (Big Rocks, Soil, sand, Bedrock) we opted to fine-tune our **DINOv2 ViT-s/14** model with a custom classifier head. The intent behind this method is to teach the model how to convert raw features into the classes we want; this is where the weakly supervised approach comes in. 
 
+We replaced the native classifier layer on the DINOv2 with a simple linear layer with an output diminsion equal to the number of classes **(outdim=4)**, and used a two step training process to train the classifier
+used ~134 hand drawn annotation from members in our group to train 
 
 
 ## 4. Results and Discussion
