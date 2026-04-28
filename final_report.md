@@ -31,6 +31,53 @@ This is a challenge for two reasons:
 
 
 ## 3. Methods
+Our group intended to leverage a combination of self-supervised and unsupervised learning methods to create pseudo-labels for the unlabeled BASEPROD dataset and then utilize those to train a semantic segmentation model that can ultimately identify things on Mars. As such, our midterm models are centered around creating the pseudo-labels for the next step in the pipeline.  
+
+
+### 3.1 Supervised Learning
+In order to create the pseudo-labels, our group must first have a robust deep network to perform features extraction on the images in our unlabeled dataset. Based on the guidance of [[8](https://arxiv.org/abs/2207.05027)], we find DINOv2 to be the best starting place. DINOv2 utilizes a fully, self-supervised training scheme to achieve incredibly robust features without labeled data. Our group wanted to leverage the outstanding performance of the pretrained DINOv2; however, this model is trained on ImageNet which differs a non-negligible amount from AI4MARS (our intended environment). An initial attempt to retrain all layers of the model backbone for our domain led to poorer performance. Moving forward, we expect to get the best performance by retraining the last few layers of the DINOv2 model. This is because, even though DINOv2 was trained on content including buildings, cars, and people, the initial layers capture low-level texture features, which should be useful for our purposes. We choose to retrain the final layers (which represent high-level semantic labels like dogs, faces, etc.) so that we can leverage the low-level features and adapt them to capture Mars-like features. 
+
+This entails mimicking the student-teacher self-supervised training method used to train the original backbone. As specified in [[9](https://arxiv.org/abs/2304.07193)], the workflow utilizes heavy image augmentation and two identical networks to accomplish the training process. The pipeline begins by creating 8-10 augmentations of each image that is to be fed through the network. Key augmentations include multi-cropping, random rotations, color jitter, and random solarization. Once the augmentations have been made, different combinations of crops and color changes are fed to the student and teacher networks. Importantly, the student and teacher never see a matching pair of augmentations. The teacher receives only full image crops (global image field), while the student receives partial images and full images. Once each network receives augmented images, the network produces encodings, and, after normalizing, the loss between the two encodings is compared. This loss is used to perform a backpropagation on the student network only (and for our case, only the final layers of the student network). Once the student has been updated, the weights of the teacher are updated using an expected moving average: $\theta_{teacher}=\ x\cdot\theta_{teacher,\ prev}+\left(1-x\right)\theta_{student}$, where $x$ is the “momentum coefficient”, a hyperparameter which allows the practitioner to adjust the speed that the teacher reacts to the student’s updated weights. This process is completed for all images over a number of epochs until the training process is complete.  
+
+
+### 3.2 Data Preprocessing
+
+Data pre-processing and image augmentation are core parts of the DINOv2 student-teacher training process. As mentioned briefly in section [3.1](#31-supervised-learning), for each image that goes into the training structure, 2 “global crops” and 6-8 “local crops” need to be generated. A global crop is some variation of the entire image, while a local crop is some augmentation of a subimage. To this end, we designed our data preprocessing module to randomly create the following augmentations: horizontal flipping, resized crops, color jitter, and conversion to greyscale. These are some of the fundamental image augmentations need to ensure the student-teacher training paradigm yields robust results. 
+
+In the future, we may explore a new variety of image augmentations, such as random solarization and recoloring, which may increase the robustness of our fine-tuned encoder. 
+
+
+### 3.3 Unsupervised Learning
+Using the pretrained DINOv2 model to obtain patch-level features, we applied unsupervised clustering with the intent to group visually similar patches into semantic terrain categories without manual annotation.
+
+#### Feature Extraction
+Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 ViT-s/14** backbone at **896x896 resolution** to produce a **64x64** patch grid per image in **`extract_all.py`**. Each patch is a 384-dimensional feature vector. The feature vectors were stored as a memory-mapped numpy array with shape (31,707 x 4,096 x 384).
+
+### Clustering
+#### Determining Optimal k
+Before running clustering on the entire data set, silhouette score and inertia analysis was conducted for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
+
+![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
+
+Notably, k=4 resembles the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. Upon initial review, this alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis shows that, although there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
+
+#### K-Means Clustering with faiss GPU
+
+We used **faiss GPU K-Means** to facilitate fast clustering within PACE. For this process, K-Means is trained on a 2,000-image subsample and used to assign cluster labels to the 31,707 images in sequential chunks. We also initially tried using MiniBatchKMeans (CPU-heavy), and this proved to be extremely inefficient.
+
+We also ran **k=6** as an over-clustering experiment following the COMUS paper methodology [[10](https://arxiv.org/abs/2207.05027)], which can reveal finer terrain subtypes before merging.
+
+##### Script Variants
+
+Two separate clustering scripts were developed to cleanly isolate the effect of spatial debiasing:
+
+- **`clustering_faissKMEANS.py`** - the original script. This uses DINOv2 patch features with no preprocessing, reshapes the feature array, and passes to faiss.
+- **`clustering_faissKMEANS_debias.py`** - adds per-position mean subtraction before clustering. Here, the training features were loaded with shape `(n_train, 4096, 384)`, and the mean feature vector at each of the 4,096 patch positions was computed and subtracted across the training set. This position mean was then applied to labels assigned to the full dataset. By doing this, we intended to remove fixed layout bias (sky at top, ground at bottom) so that the clustering has a better chance at responding to the terrain texture.
+
+### 3.4 Weakly Supervised learning
+The analysis in the Midterm checkpoint revealed the apperant limitations in the unsupervised clustering approach detailed in Section 3.3. While we were able to effectively extract features and consistently cluster them, our results showed that the clusters did not adequately capture the semantic catagories we required. As such we moved to a weakly supervised approach.
+
+
 
 
 ## 4. Results and Discussion
