@@ -133,7 +133,7 @@ t-SNE projections of 3,000 patch features colored by cluster assignment confirm 
 |-----------|-----------|----------------|
 | ![t-SNE k=4](Results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](Results/64x64/clustering_k6/tsne_kmeans.png) | ![t-SNE k=3 debiased](Results/64x64/clustering_k3_debias/tsne_kmeans.png) |
 
-### 4.2 Quantitative Metrics
+### 4.2 Quantitative Evaluation of Clustering
 
 > This section mirrors content in our midterm checkpoint.
 
@@ -164,6 +164,41 @@ To try to achieve better clustering results, we tested two additional preprocess
 
 ### 4.4. Manual Annotation of Training Dataset
 [ADD CONTENT HERE!]
+
+### 4.5. Analysis of Semantic Segmentation Models
+
+After training each DeepLab V3/V3+ semantic segmentation model, we ran predictions with it against the AI4MARS dataset to validate its evaluation performance. We evaluated each model against three test dataset splits from AI4MARS, each containing 322 images. For each split we generated a confusion matrix and visualizations of sample predictions.
+
+#### v3 Model (DeepLab V3+, SMP structure)
+
+This model provided reasonable accuracy metrics, but visual inspection of the confusion matrices reveals a clear skew towards overclassification of soil.
+
+<div style="display: flex; justify-content: space-around;">
+  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 1" style="width: 45%;">
+  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 2" style="width: 45%;">
+</div>
+
+_Prediction samples:_
+<div align="center">
+  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="Description" width="300">
+</div>
+
+
+#### v4 Model (DeepLab V3+, SMP structure)
+This model produced a visually-preferable confusion matrix distribution but suffered from lower mIoU and accuracy values, along with a greater tendency towards predicting bedrock.
+
+<div style="display: flex; justify-content: space-around;">
+  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 1" style="width: 45%;">
+  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 2" style="width: 45%;">
+</div>
+
+_Prediction samples:_
+<div align="center">
+  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_002.png" alt="Description" width="300">
+</div>
+
+#### v5 Model (DeepLab V3, torchvision structure)
+...
 
 
 ## 5. References
