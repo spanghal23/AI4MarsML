@@ -173,30 +173,20 @@ After training each DeepLab V3/V3+ semantic segmentation model, we ran predictio
 
 This model provided reasonable accuracy metrics, but visual inspection of the confusion matrices reveals a clear skew towards overclassification of soil.
 
-_AI4MARS confusion matrices:_
-<div style="display: flex; justify-content: space-around;">
+_Sample AI4MARS confusion matrix & predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
   <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 1" style="width: 45%;">
-  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 2" style="width: 45%;">
-</div>
-
-_AI4MARS prediction samples:_
-<div align="center">
-  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="Description" width="300">
+  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="Description" width="45%">
 </div>
 
 
 #### v4 Model (DeepLab V3+, SMP structure)
 This model produced a visually-preferable confusion matrix distribution but suffered from lower mIoU and accuracy values, along with a greater tendency towards predicting bedrock.
 
-_AI4MARS confusion matrices:_
-<div style="display: flex; justify-content: space-around;">
+_Sample AI4MARS confusion matrix & predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
   <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 1" style="width: 45%;">
-  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 2" style="width: 45%;">
-</div>
-
-_AI4MARS prediction samples:_
-<div align="center">
-  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_002.png" alt="Description" width="300">
+  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_002.png" alt="Description" width="45%">
 </div>
 
 #### v5 Model (DeepLab V3, torchvision structure)
@@ -204,7 +194,7 @@ _AI4MARS prediction samples:_
 Due to an issue in how we mapped label classes in this new script, the model fails to predict bedrock.
 
 _Sample AI4MARS confusion matrix & predictions:_
-<div style="display: flex; justify-content: space-around;">
+<div style="display: flex; justify-content: space-around; align-items: center">
   <img src="MarsSegPipeline/results/v5/original/ai4mars_eval_test_min1/ai4mars_confusion_matrix.png" alt="v5 model, confusion matrix 1" style="max-width: 45%; height: auto">
   <img src="MarsSegPipeline/results/v5/original/ai4mars_eval_test_min1/ai4mars_predictions_001.png" alt="v4 model, predictions 1" style="max-width: 45%; height:auto">
 </div>
