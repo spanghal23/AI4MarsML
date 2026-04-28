@@ -59,7 +59,7 @@ Patch features were extracted from all 31,707 BASEPROD images with the **DINOv2 
 #### Determining Optimal k
 Before running clustering on the entire data set, silhouette score and inertia analysis was conducted for k=2 through k=10 on a 2,000 image subsample. The metrics indicated that **k=4** is optimal.
 
-![Optimal k analysis — silhouette score and elbow curve](Results/other_results/optimal_k/ourOPTIMALK.png)
+![Optimal k analysis — silhouette score and elbow curve](MarsSegPipeline/clustering_results/other_results/optimal_k/ourOPTIMALK.png)
 
 Notably, k=4 resembles the same four terrain classes defined by human annotators in the **AI4Mars** benchmark: **soil, bedrock, sand, and big rock**. Upon initial review, this alignment validates the unsupervised approach without requiring any labeled data. But, further visual analysis shows that, although there are four independent clusters, they do not necessarily represent soil, bedrock, sand, and big rock. Rather, they may be a result of the similarities between each camera image taken. 
 
@@ -83,9 +83,9 @@ Two separate clustering scripts were developed to cleanly isolate the effect of 
 
 The following grids show 20 representative images evenly spaced across all 31,707 images, paired with their 64×64 cluster label maps. Each color corresponds to one terrain cluster.
 
-![k=4 segmentation grid — images 0–4](Results/64x64/clustering_k4/k-means_001.png)
+![k=4 segmentation grid — images 0–4](MarsSegPipeline/clustering_results/64x64/clustering_k4/k-means_001.png)
 
-![k=4 segmentation grid — images 5–9](Results/64x64/clustering_k4/k-means_002.png)
+![k=4 segmentation grid — images 5–9](MarsSegPipeline/clustering_results/64x64/clustering_k4/k-means_002.png)
 
 | Color | Cluster | Terrain Type (Maybe?) |
 |-------|---------|--------------|
@@ -96,7 +96,7 @@ The following grids show 20 representative images evenly spaced across all 31,70
 
 #### Segmentation Grids (k=6, Over-clustering)
 
-![k=6 segmentation grid — images 0–4](Results/64x64/clustering_k6/k-means_001.png)
+![k=6 segmentation grid — images 0–4](MarsSegPipeline/clustering_results/64x64/clustering_k6/k-means_001.png)
 
 With k=6 the model creates labels that are messy and seem insignificant upon visual interpretation.
 
@@ -104,13 +104,13 @@ With k=6 the model creates labels that are messy and seem insignificant upon vis
 
 The upsampled masks are overlaid directly on the original images to confirm spatial alignment.
 
-![Pixel-level overlay — original, label map, and blended overlay](Results/pixel_vis_k4/pixel_labels_001.png)
+![Pixel-level overlay — original, label map, and blended overlay](MarsSegPipeline/clustering_results/pixel_vis_k4/pixel_labels_001.png)
 
-![Pixel-level overlay — images 5–9](Results/pixel_vis_k4/pixel_labels_002.png)
+![Pixel-level overlay — images 5–9](MarsSegPipeline/clustering_results/pixel_vis_k4/pixel_labels_002.png)
 
 #### Segmentation Grids (k=3, Position Debiased)
 
-![k=3 debiased segmentation grid](Results/64x64/clustering_k3_debias/k-means_001.png)
+![k=3 debiased segmentation grid](MarsSegPipeline/clustering_results/64x64/clustering_k3_debias/k-means_001.png)
 
 We determined that k=3 is the optimal value for the debiased experiment. Visual inspection of the results indicate that this method is certainly good for identifying the sky but it struggles to provide ground-level terrain identification. 
 
@@ -120,7 +120,7 @@ t-SNE projections of 3,000 patch features colored by cluster assignment confirm 
 
 | k=4 (raw) | k=6 (raw) | k=3 (debiased) |
 |-----------|-----------|----------------|
-| ![t-SNE k=4](Results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](Results/64x64/clustering_k6/tsne_kmeans.png) | ![t-SNE k=3 debiased](Results/64x64/clustering_k3_debias/tsne_kmeans.png) |
+| ![t-SNE k=4](MarsSegPipeline/clustering_results/64x64/clustering_k4/tsne_kmeans.png) | ![t-SNE k=6](MarsSegPipeline/clustering_results/64x64/clustering_k6/tsne_kmeans.png) | ![t-SNE k=3 debiased](MarsSegPipeline/clustering_results/64x64/clustering_k3_debias/tsne_kmeans.png) |
 
 ### 4.2 Quantitative Metrics
 
