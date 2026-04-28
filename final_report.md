@@ -184,7 +184,7 @@ Considering parameter changes detailed in the table above, we decided to go with
 
 Though the 16x16 pseudo-masks appear redundant, they are spatiallty structured so that a full segmentation model can record pixel-level coherence using these images. The mentioned arrays served as the supervision signal to feed every DeepLabV3 training run we report throughout the report.
 
-**Sample v4 classifier prediction** (input image | hand-drawn ground truth | v4 classifier prediction):
+**Sample v4 classifier prediction**:
 
 ![v4 classifier prediction example](MarsSegPipeline/classifier_results/v4_classifier_eval/predictions_001.png)
 
