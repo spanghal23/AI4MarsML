@@ -175,8 +175,8 @@ This model provided reasonable accuracy metrics, but visual inspection of the co
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
-  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 1" style="width: 45%;">
-  <img src="MarsSegPipeline/results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="Description" width="45%">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v3 model, confusion matrix 1" style="width: 45%;">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v3/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="Description" width="45%">
 </div>
 
 
@@ -185,8 +185,8 @@ This model produced a visually-preferable confusion matrix distribution but suff
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
-  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 1" style="width: 45%;">
-  <img src="MarsSegPipeline/results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_002.png" alt="Description" width="45%">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v4/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v4 model, confusion matrix 1" style="width: 45%;">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v4/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_002.png" alt="Description" width="45%">
 </div>
 
 #### v5 Model (DeepLab V3, torchvision structure)
@@ -197,8 +197,8 @@ Due to an issue in how we mapped label classes in this new script and configured
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
-  <img src="MarsSegPipeline/results/v5/original/ai4mars_eval_test_min1/ai4mars_confusion_matrix.png" alt="v5 model, confusion matrix 1" style="max-width: 45%; height: auto">
-  <img src="MarsSegPipeline/results/v5/original/ai4mars_eval_test_min1/ai4mars_predictions_001.png" alt="v4 model, predictions 1" style="max-width: 45%; height:auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v5/original/ai4mars_eval_test_min1/ai4mars_confusion_matrix.png" alt="v5 model, confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v5/original/ai4mars_eval_test_min1/ai4mars_predictions_001.png" alt="v4 model, predictions 1" style="max-width: 45%; height:auto">
 </div>
 
 #### v6 and v7 Models
@@ -209,8 +209,8 @@ We trained v8 following our discovery that the issue in our v5-v7 models was due
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
-  <img src="MarsSegPipeline/results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v8 model, confusion matrix 1" style="max-width: 45%; height: auto">
-  <img src="MarsSegPipeline/results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v8 model, predictions 1" style="max-width: 45%; height:auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v8 model, confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v8 model, predictions 1" style="max-width: 45%; height:auto">
 </div>
 
 ## 5. References
