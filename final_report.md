@@ -31,7 +31,7 @@ This is a challenge for two reasons:
 
 
 ## 3. Methods
-Our group intended to leverage a combination of self-supervised and unsupervised learning methods to create pseudo-labels for the unlabeled BASEPROD dataset and then utilize those to train a semantic segmentation model that can ultimately identify things on Mars. As such, our midterm models are centered around creating the pseudo-labels for the next step in the pipeline.  
+Given the challenges discussed in **2. Problem Definition**, our group adopted a three part development pipeline. First, our group leveraged weakly-supervised learning to generate pseudo-labels for the full unlabeled BASEPROD dataset (see more in **section 3.4**). Secondly, we utilize those labels to train a semantic segmentation model that can ultimately identify our four key terrain classes on Mars (see **section 3.1**). Lastly, we test our model on the **AI4Mars dataset**, to inspect its generalizability and overall performance (see **section 4**).
 
 
 ### 3.1 Supervised Learning
