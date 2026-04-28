@@ -205,7 +205,7 @@ _Sample AI4MARS confusion matrix & predictions:_
 These models suffered from the same label mismatch issue as the v5 model, in which bedrock was not predicted at all. For each of these models we had attempted increasing the class weights for bedrock which did not resolve the misclassification.
 
 #### v8 Model
-We trained v8 following our discovery that the issue in our v5-v7 models was due to incorrect handling of the pseudo label classes in our revised script. This showed better prediction quality in its confusion matrices than our prior models.
+We trained v8 following our discovery that the issue in our v5-v7 models was due to incorrect handling of the pseudo label classes in our revised script. Confusion matrices for predictions using this model indicated an improved prediction quality compared to our earlier models.
 
 _Sample AI4MARS confusion matrix & predictions:_
 <div style="display: flex; justify-content: space-around; align-items: center">
