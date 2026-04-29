@@ -43,7 +43,7 @@ While we did successfully retrain/fine-tune the DINOv2 model on our small subset
 
 ### 3.2 Data Preprocessing
 
-Data pre-processing and image augmentation are core parts of the DINOv2 student-teacher training process. As mentioned briefly in section [3.1](#31-supervised-learning), for each image that goes into the training structure, 2 “global crops” and 6-8 “local crops” need to be generated. A global crop is some variation of the entire image, while a local crop is some augmentation of a subimage. To this end, we designed our data preprocessing module to randomly create the following augmentations: horizontal flipping, resized crops, color jitter, and conversion to greyscale. These are some of the fundamental image augmentations need to ensure the student-teacher training paradigm yields robust results. 
+Data pre-processing and image augmentation are core parts of the DINOv2 student-teacher training process. As mentioned briefly in section [3.1](#31-supervised-learning), for each image that goes into the training structure, 2 “global crops” and 6-8 “local crops” need to be generated. A global crop is some variation of the entire image, while a local crop is some augmentation of a subimage. To this end, we designed our data preprocessing module to randomly create the following augmentations: horizontal flipping, resized crops, color jitter, and conversion to greyscale. These are some of the fundamental image augmentations need to ensure the student-teacher training paradigm yields robust results.  
 
 In the future, we may explore a new variety of image augmentations, such as random solarization and recoloring, which may increase the robustness of our fine-tuned encoder. 
 
@@ -284,6 +284,26 @@ _Sample AI4MARS predictions:_
 This final model, using the more advanced DeepLabV3+ model and a higher confidence threshold, provided our best overall performance. Some misclassification between various classes, including bedrock and big rock, is still noticeable, but the increase in prediction accuracy across our more recently trained models is encouraging.
 
 Overall, our final model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from that of the training data. More specifically, we have showcased the ability to train a segmentation model to identify key types of Martian terrain without access to any Martian training images or any labled Earth images. Ultimately, our pipeline could be used as a framework for any resesearch team attempting to deploy an autonomous ground vehicle on un-imaged terrain. Our method requires only a reasonable analog environment that the team could access and image themselves. We have shown that only about 30k images and 100 hand-annotations are enough to boostrap a semantic segmentation training pipeline which can produce a model that generalizes reasonably well to unseen terrain. Naturally, the performance is far from state-of-the-art, however it can provide a relatively strong baseline in the abscence of any prior data about the environment. This does not just apply to extra-terrestrial environments, but any previously unaccessed terrain that is desirable to explore. Overall, this pipeline lowers the barrier to explore (or more specifically perform semantic segmentation on arbitrary classes of interest for) new environments by reducing the requirements on the amount and type of data needed.
+
+#### Combined category analysis
+Given the visual similarities between certain types of terrain, such as sand and soil, we also tried an alternative analysis process in which we combined pairs of ground truth classes when running our prediction script. In most cases, this meant combining `sand` and `soil` into a single category, and combining `bedrock` and `big_rock` into another category. In this manner, a prediction of `big_rock`, for example, would be considered correct if the ground truth were `bedrock`. 
+
+We tried this with a variety of our models, including our latest v10 model, with sample confusion matrices and results shown below:
+
+_Sample AI4MARS confusion matrices:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/cb1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v10 model (combined labels), confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/cb1/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v10 model (combined labels), confusion matrix 2" style="max-width: 45%; height:auto">
+</div>
+
+_Sample AI4MARS predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/cb1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v10 model, predictions 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/cb1/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_001.png" alt="v10 model, predictions 2" style="max-width: 45%; height:auto">
+</div>
+
+These results show a substantial increase in pixel accuracy compared to our four-category evaluation, indicating that our model can perform fairly well when used to differentiate clearly distinct terrain types. Further analysis in this space could include attempting to train our DeepLabV3+ model itself on various permutations of combined label sets, resulting in a model that predicts less than four classes but ideally with greater accuracy for mission-relevant objectives.
+
 
 ## 5. References
 
