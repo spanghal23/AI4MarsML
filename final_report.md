@@ -314,7 +314,7 @@ Overall, our model demonstrates reasonable success in the difficult challenge of
 | Name     | Contributions                                                                                                                                                             |
 |----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Harrison | Classifier head architecture script, DeepLabV3 architecture script, Final Presentation slides+Presentation                                                                | 
-| Trisha   | Semantic segmentation training improvements                                                                                                                               |
+| Trisha   | Semantic Segmentation Implementation and Training on PACE, slides and report preparation                                                                                  |
 | Noah     | Built pipeline for training mlp classifier on manual annotations, used trained classifier to produce pseudo masks to be used for DeepLabV3+ training on Baseprod dataset. |
 | Steven   | Final presentation development, model training analysis & prediction pipelines, report preparation                                                                        |
 | Sameer   | Data loader and checkpointing implementations for semantic segmentation training pipeline                                                                                 |
