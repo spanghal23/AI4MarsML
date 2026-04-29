@@ -31,7 +31,7 @@ This is a challenge for two reasons:
 
 
 ## 3. Methods
-Given the challenges discussed in **2. Problem Definition**, our group adopted a three part development pipeline. First, our group leveraged weakly-supervised learning to generate pseudo-labels for the full unlabeled BASEPROD dataset (see more in **section 3.5**). Secondly, we utilize those labels to train a semantic segmentation model that can ultimately identify our four key terrain classes on Mars (see **section 3.1**). Lastly, we test our model on the **AI4Mars dataset**, to inspect its generalizability and overall performance (see **section 4**).
+Given the challenges discussed in **2. Problem Definition**, our group adopted a three part development pipeline. First, our group leveraged weakly-supervised learning to generate pseudo-labels for the full unlabeled BASEPROD dataset (see more in **section 3.4**). Secondly, we utilize those labels to train a semantic segmentation model that can ultimately identify our four key terrain classes on Mars (see **section 3.5**). Lastly, we test our model on the **AI4Mars dataset**, to inspect its generalizability and overall performance (see **section 4**).
 
 
 ### 3.1 Feature Extraction using DINOv2
@@ -283,7 +283,7 @@ _Sample AI4MARS predictions:_
 
 This final model, using the more advanced DeepLabV3+ model and a higher confidence threshold, provided our best overall performance. Some misclassification between various classes, including bedrock and big rock, is still noticeable, but the increase in prediction accuracy across our more recently trained models is encouraging.
 
-Overall, our model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from the training data.
+Overall, our model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from the training data. 
 
 ## 5. References
 
