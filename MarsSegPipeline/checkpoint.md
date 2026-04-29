@@ -1,7 +1,7 @@
 # Mars Terrain Segmentation Pipeline
 
-CS 7641 Group 6 — Spring 2026
-Noah Fischer, Trisha Singh, Steven Baker, Sameer Panghal, Harrison Jenkins
+> This file was partially AI-generated based on the variety of training scripts and testing results that we made on PACE
+> at an earlier point in time and may not be representative of our final project state.
 
 ---
 

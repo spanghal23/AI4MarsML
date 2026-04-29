@@ -33,6 +33,10 @@ conda env update -f environment.yml --prune
 
 ```
 /environment.yaml                                       : Conda environment definition (with dependencies)
+/MarsSegPipeline/                                       : Various results from our pipeline
+/MarsSegPipeline/clustering_results/                    : Results from our earlier clustering experiments
+/MarsSegPipeline/deeplabv3_prediction_results           : Results from predictions using our DeepLabV3-trained models with the AI4MARS dataset.
+/MarsSegPipeline/deeplabv3_training_results             : Output from training our DeepLabV3 models with the BASEPROD dataset.
 /notebooks/                                             : Jupyter notebooks for exploration and experiments
 /notebooks/Clustering.ipynb                             : K-Means and Spectral Clustering Analysis
 /notebooks/Encoder.ipynb                                : Data pre-processing
