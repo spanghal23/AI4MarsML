@@ -59,3 +59,8 @@ conda env update -f environment.yml --prune
 /src/scripts/train_segmentation_pseudo_stage1.py        : Advanced DeepLabV3 training script, used on our v5-v8 models
 /src/scripts/train_segmentation_adv.py                  : Advanced DeepLabV3+ training script, used on our v9-v10 models
 ```
+
+## Reports
+- `index.md` (Project proposal)
+- `midterm_checkpoint.md`
+- `final_report.md`
