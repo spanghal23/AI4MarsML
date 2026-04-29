@@ -68,7 +68,7 @@ Two separate clustering scripts were developed to cleanly isolate the effect of 
 - **`clustering_faissKMEANS_debias.py`** - adds per-position mean subtraction before clustering. Here, the training features were loaded with shape `(n_train, 4096, 384)`, and the mean feature vector at each of the 4,096 patch positions was computed and subtracted across the training set. This position mean was then applied to labels assigned to the full dataset. By doing this, we intended to remove fixed layout bias (sky at top, ground at bottom) so that the clustering has a better chance at responding to the terrain texture.
 
 ### 3.3 Weakly Supervised Learning
-The analysis in the Midterm checkpoint revealed the apparant limitations in the unsupervised clustering approach detailed in Section 3.3. While we were able to effectively extract features and consistently cluster them, our results showed that the clusters did not adequately capture the semantic categories we required. As such we moved to a weakly supervised approach.
+The analysis in the Midterm checkpoint revealed the apparant limitations in the unsupervised clustering approach detailed in Section 3.2. While we were able to effectively extract features and consistently cluster them, our results showed that the clusters did not adequately capture the semantic categories we required. As such we moved to a weakly supervised approach.
 
 In order to "force" our model to output pseudo-labels with the desired categories (Big Rocks, Soil, sand, Bedrock) we opted to fine-tune our **DINOv2 ViT-s/14** model with a custom classifier head. The intent behind this method is to teach the model how to convert raw features into the classes we want; this is where the weakly supervised approach comes in. 
 
