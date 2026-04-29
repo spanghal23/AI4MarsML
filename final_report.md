@@ -198,18 +198,18 @@ Though the 16x16 pseudo-masks appear redundant, they are spatiallty structured s
 
 After training each DeepLab V3/V3+ semantic segmentation model, we ran predictions with it against the AI4MARS dataset to validate its evaluation performance. We evaluated each model against three test dataset splits from AI4MARS, each containing 322 images. For each split we generated a confusion matrix and visualizations of sample predictions. The following table contains how each model was trained on the BASEPROD dataset before being tested on AI4MARS
 
-| Version | Job script | Python script | Pseudo-label source | `--num_classes` | BASEPROD val mIoU | Notes |
-|---|---|---|---|---|---|---|
-| baseline (k4) | `jobs/train_segmentation.sh` | `train_segmentation.py` | KMeans cluster IDs (`pixel_labels_k4.npy`) | 4 | n/a | Pure unsupervised. KMeans cluster IDs aren't aligned to class semantics, so usable as a sanity check only. |
-| v2 | `jobs/train_segmentation_clf.sh` | `train_segmentation.py` | `classifier_pseudo_masks/` (first classifier head, ~55 hand labels) | 5 | 0.6565 | First DeepLabV3 trained on hand-supervised pseudo masks. Background is class 0; bedrock=1, big_rock=2, sand=3, soil=4. |
-| v3 | `jobs/train_segmentation_clf_v3.sh` | `train_segmentation.py` | `classifier_pseudo_masks_v3/` (134 labels, focal loss) | 5 | 0.6365 | Slight regression. v3 classifier was soil-heavy after re-annotation, which biased the segmentation model. |
-| v4 | `jobs/train_segmentation_clf_v4.sh` | `train_segmentation.py` | `classifier_pseudo_masks_v4/` (134 labels, **auto-balanced** focal loss) | 5 | 0.6505 | Last generation-1 model. Auto-balanced focal weights at the classifier stage cleaned up class skew and produced visibly better bedrock predictions. Kept as a reference; final reported model TBD between v9 and v10. |
-| v5 | `jobs/train_segmentation_v5.sh` (+ `_resume`) | `train_segmentation_pseudo_stage1.py` | same `classifier_pseudo_masks_v4/` | 4 | 0.8978 | Full rewrite to torchvision DeepLabV3 with aux loss, confidence filter (`>= 0.5`), 1-based-to-0-based label remap, and `ignore_index=0`. mIoU jumped but bedrock predictions silently disappeared |
-| v6 | `jobs/train_segmentation_v6.sh` (+ `_resume`) | `train_segmentation_pseudo_stage1.py` | same | 4 | **0.9010** | v5 + class weights `3.0,0.5,1.0,1.0` (favor bedrock, suppress big_rock). Higher mIoU but still 0% bedrock pixels at inference. |
-| v7 | `jobs/train_segmentation_v7.sh` | `train_segmentation_pseudo_stage1.py` | same | 4 | partial (training cut short by deadline) | v6 + stronger class weights `8.0,0.1,1.0,1.0`. Reduced big_rock predictions from 26% to 17% on a 20-image sample but did not produce any bedrock; the underlying ignore-index collision was the root cause, not the weight magnitude. |
-| v8 | `jobs/train_segmentation_v8.sh` | `train_segmentation_pseudo_stage1.py` | same | 4 | 0.7062 (epoch 11, in progress) | The bedrock-bug fix. `--ignore_index 255` removes the collision with class 0 after remap, so bedrock pixels rejoin the loss. No class weights, larger batch, higher LR, looser confidence filter. |
-| v9 | `jobs/train_segmentation_v9.sh` | `train_segmentation_adv.py` | same | 4 | **0.7024** (final, epoch 15/15) | smp DeepLabV3+ (v4's architecture) plugged into the v8-era pipeline, with the visualization patched so pseudo-label and prediction rows render the same class index in the same color and a legend is baked in per PNG. Same `--ignore_index 255` fix. |
-| v10 | `jobs/train_segmentation_v10.sh` | `train_segmentation_adv.py` | same | 4 | **0.8885** (final, epoch 14/15 — best) | Identical to v9 except `--confidence_threshold 0.5` (v9 uses 0.1). Tighter filter, fewer pseudo-label pixels reach the loss but each one is more reliable. Output dir `deeplabv3_v10`. |
+| Version       | Pseudo-label source                                                      | `--num_classes` | BASEPROD val mIoU | AI4MARS pixel accuracy | Notes                                                                                                                                                                                                                                                  |
+|---------------|--------------------------------------------------------------------------|-----------------|-------------------|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| baseline (k4) | KMeans cluster IDs (`pixel_labels_k4.npy`)                               | 4               | n/a               | n/a                    | Pure unsupervised. KMeans cluster IDs aren't aligned to class semantics, so usable as a sanity check only.                                                                                                                                             |
+| v2            | `classifier_pseudo_masks/` (first classifier head, ~55 hand labels)      | 5               | 0.6565            | n/a                    | First DeepLabV3 trained on hand-supervised pseudo masks. Background is class 0; bedrock=1, big_rock=2, sand=3, soil=4.                                                                                                                                 |
+| v3            | `classifier_pseudo_masks_v3/` (134 labels, focal loss)                   | 5               | 0.6365            | ~0.30                  | Slight regression. v3 classifier was soil-heavy after re-annotation, which biased the segmentation model.                                                                                                                                              |
+| v4            | `classifier_pseudo_masks_v4/` (134 labels, **auto-balanced** focal loss) | 5               | 0.6505            | ~0.47                  | Last generation-1 model. Auto-balanced focal weights at the classifier stage cleaned up class skew and produced visibly better bedrock predictions. Kept as a reference; final reported model TBD between v9 and v10.                                  |
+| v5            | same `classifier_pseudo_masks_v4/`                                       | 4               | 0.8978            | ~0.47                  | Full rewrite to torchvision DeepLabV3 with aux loss, confidence filter (`>= 0.5`), 1-based-to-0-based label remap, and `ignore_index=0`. mIoU jumped but bedrock predictions silently disappeared                                                      |
+| v6            | same                                                                     | 4               | 0.9010*           | ~0.51                  | v5 + class weights `3.0,0.5,1.0,1.0` (favor bedrock, suppress big_rock). Higher mIoU but still 0% bedrock pixels at inference.                                                                                                                         |
+| v7            | same                                                                     | 4               | 0.7831            | ~0.54                  | v6 + stronger class weights `8.0,0.1,1.0,1.0`. Reduced big_rock predictions from 26% to 17% on a 20-image sample but did not produce any bedrock; the underlying ignore-index collision was the root cause, not the weight magnitude.                  |
+| v8            | same                                                                     | 4               | 0.7140            | ~0.52                  | The bedrock-bug fix. `--ignore_index 255` removes the collision with class 0 after remap, so bedrock pixels rejoin the loss. No class weights, larger batch, higher LR, looser confidence filter.                                                      |
+| v9            | same                                                                     | 4               | **0.7024**        | ~0.54                  | smp DeepLabV3+ (v4's architecture) plugged into the v8-era pipeline, with the visualization patched so pseudo-label and prediction rows render the same class index in the same color and a legend is baked in per PNG. Same `--ignore_index 255` fix. |
+| v10           | same                                                                     | 4               | **0.8885**        | ~0.56                  | Identical to v9 except `--confidence_threshold 0.5` (v9 uses 0.1). Tighter filter, fewer pseudo-label pixels reach the loss but each one is more reliable. Output dir `deeplabv3_v10`.                                                                 |
 
 #### v3 Model (DeepLab V3+, SMP structure)
 
@@ -255,6 +255,34 @@ _Sample AI4MARS confusion matrix & predictions:_
   <img src="MarsSegPipeline/deeplabv3_prediction_results/v8/r1/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v8 model, predictions 1" style="max-width: 45%; height:auto">
 </div>
 
+#### v9 Model
+Produced with `src/scripts/train_segmentation_adv.py` using DeepLabV3+. Fairly similar to v8 in terms of visual output.
+
+_Sample AI4MARS confusion matrix & predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v9/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v9 model, confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v9/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v9 model, predictions 1" style="max-width: 45%; height:auto">
+</div>
+
+#### v10 Model
+Same as v9 but with a higher confidence threshold of `0.5` (in other words, we train on the pseudo-labels which we're more confident about). Strong overall performance.
+
+_Sample AI4MARS confusion matrices:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_confusion_matrix.png" alt="v10 model, confusion matrix 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_confusion_matrix.png" alt="v10 model, confusion matrix 2" style="max-width: 45%; height:auto">
+</div>
+
+_Sample AI4MARS predictions:_
+<div style="display: flex; justify-content: space-around; align-items: center">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/standard/ai4mars_eval_test_min1-00000-of-00001/ai4mars_predictions_001.png" alt="v10 model, predictions 1" style="max-width: 45%; height: auto">
+  <img src="MarsSegPipeline/deeplabv3_prediction_results/v10/standard/ai4mars_eval_test_min2-00000-of-00001/ai4mars_predictions_001.png" alt="v10 model, predictions 2" style="max-width: 45%; height:auto">
+</div>
+
+This final model, using the more advanced DeepLabV3+ model and a higher confidence threshold, provided our best overall performance. Some misclassification between various classes, including bedrock and big rock, is still noticeable, but the increase in prediction accuracy across our more recently trained models is encouraging.
+
+Overall, our model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from the training data.
+
 ## 5. References
 
 
@@ -285,8 +313,8 @@ _Sample AI4MARS confusion matrix & predictions:_
 
 | Name     | Contributions                                                                                                                                                             |
 |----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Harrison |                                                                                                                                                                           | 
-| Trisha   |                                                                                                                                                                           |
+| Harrison | Classifier head architecture script, DeepLabV3 architecture script, Final Presentation slides+Presentation                                                                | 
+| Trisha   | Semantic segmentation training improvements                                                                                                                               |
 | Noah     | Built pipeline for training mlp classifier on manual annotations, used trained classifier to produce pseudo masks to be used for DeepLabV3+ training on Baseprod dataset. |
 | Steven   | Final presentation development, model training analysis & prediction pipelines, report preparation                                                                        |
 | Sameer   | Data loader and checkpointing implementations for semantic segmentation training pipeline                                                                                 |
