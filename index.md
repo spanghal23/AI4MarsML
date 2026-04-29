@@ -4,6 +4,7 @@
 
 ---
 [Midterm Checkpoint](midterm_checkpoint.md)
+
 [Final Report](final_report.md)
 
 ---
