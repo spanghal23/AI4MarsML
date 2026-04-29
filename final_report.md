@@ -169,7 +169,7 @@ Visually, it appears that the clusters may represent the sky (pink), sandy groun
 
 To try to achieve better clustering results, we tested two additional preprocessing strategies against the raw baseline. L2 normalization produced essentially the exact same results, likely because the features were already well-scaled. Debiasing provided even worse results. Thus, our next step was to try generating more realistic pseudo-labels via manual annotation.
 
-### 4.4. Manual Annotation of Training Dataset
+### 4.4 Manual Annotation of Training Dataset
 To attach real terrain semantics to the DINOv2 features, we decided to hand-label a subset of BASEPROD images and train a lightweight classifier head on the result. The annotation was completed using Roboflow, where team members drew polygon masks to visually identify and label four terrain classes corresponding to bedrock, big_rock, sand, and soil. We did various trials using different annotation counts. We began with only 55 manual annotations and later scaled up to 134. The annotations were then exported in COCO formated and converted into per-pixel class-ID PNG masks at 224x224 using `src/scripts/coco_to_masks.py`. Regarding the classifier head, this served as a small MLP placed on top of the frozen DINOv2 backbone defined in `src/scripts/learnFeatures.py`:
 
 ```
@@ -196,7 +196,7 @@ Though the 16x16 pseudo-masks appear redundant, they are spatiallty structured s
 ![v4 classifier prediction example](MarsSegPipeline/classifier_results/v4_classifier_eval/predictions_001.png)
 
 
-### 4.5. Analysis of Semantic Segmentation Models
+### 4.5 Analysis of Semantic Segmentation Models
 
 After training each DeepLab V3/V3+ semantic segmentation model, we ran predictions with it against the AI4MARS dataset to validate its evaluation performance. We evaluated each model against three test dataset splits from AI4MARS, each containing 322 images. For each split we generated a confusion matrix and visualizations of sample predictions. The following table contains how each model was trained on the BASEPROD dataset before being tested on AI4MARS
 
@@ -283,10 +283,9 @@ _Sample AI4MARS predictions:_
 
 This final model, using the more advanced DeepLabV3+ model and a higher confidence threshold, provided our best overall performance. Some misclassification between various classes, including bedrock and big rock, is still noticeable, but the increase in prediction accuracy across our more recently trained models is encouraging.
 
-Overall, our final model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from that of the training data. More specifically, we have showcased the ability to train a segmentation model to identify key types of Martian terrain without access to any Martian training images or any labled Earth images. Ultimately, our pipeline could be used as a framework for any resesearch team attempting to deploy an autonomous ground vehicle on un-imaged terrain. Our method requires only a reasonable analog environment that the team could access and image themselves. We have shown that only about 30k images and 100 hand-annotations are enough to boostrap a semantic segmentation training pipeline which can produce a model that generalizes reasonably well to unseen terrain. Naturally, the performance is far from state-of-the-art, however it can provide a relatively strong baseline in the abscence of any prior data about the environment. This does not just apply to extra-terrestrial environments, but any previously unaccessed terrain that is desirable to explore. Overall, this pipeline lowers the barrier to explore (or more specifically perform semantic segmentation on arbitrary classes of interest for) new environments by reducing the requirements on the amount and type of data needed.
 
 #### Combined category analysis
-Given the visual similarities between certain types of terrain, such as sand and soil, we also tried an alternative analysis process in which we combined pairs of ground truth classes when running our prediction script. In most cases, this meant combining `sand` and `soil` into a single category, and combining `bedrock` and `big_rock` into another category. In this manner, a prediction of `big_rock`, for example, would be considered correct if the ground truth were `bedrock`. 
+Given the visual similarities between certain types of terrain, such as sand and soil, we also tried an alternative analysis process in which we combined pairs of ground truth classes when running our prediction script. In most cases, this meant combining `sand` and `soil` into a single category, and combining `bedrock` and `big_rock` into another category. In this manner, a prediction of `big_rock`, for example, would be considered correct if the ground truth were `bedrock`.
 
 We tried this with a variety of our models, including our latest v10 model, with sample confusion matrices and results shown below:
 
@@ -304,6 +303,8 @@ _Sample AI4MARS predictions:_
 
 These results show a substantial increase in pixel accuracy compared to our four-category evaluation, indicating that our model can perform fairly well when used to differentiate clearly distinct terrain types. Further analysis in this space could include attempting to train our DeepLabV3+ model itself on various permutations of combined label sets, resulting in a model that predicts less than four classes but ideally with greater accuracy for mission-relevant objectives.
 
+### 4.6 Takeaways
+Overall, our final model demonstrates reasonable success in the difficult challenge of training a semantic segmentation pipeline for predictions on a different domain from that of the training data. More specifically, we have showcased the ability to train a segmentation model to identify key types of Martian terrain without access to any Martian training images or any labeled Earth images. Ultimately, our pipeline could be used as a framework for any research team attempting to deploy an autonomous ground vehicle on un-imaged terrain. Our method requires only a reasonable analog environment that the team could access and image themselves. We have shown that only about 30k images and 100 hand-annotations are enough to boostrap a semantic segmentation training pipeline which can produce a model that generalizes reasonably well to unseen terrain. Naturally, the performance is far from state-of-the-art, however it can provide a relatively strong baseline in the absence of any prior data about the environment. This does not just apply to extra-terrestrial environments, but any previously unaccessed terrain that is desirable to explore. Overall, this pipeline lowers the barrier to explore (or more specifically perform semantic segmentation on arbitrary classes of interest for) new environments by reducing the requirements on the amount and type of data needed.
 
 ## 5. References
 
